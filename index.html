@@ -136,10 +136,16 @@ h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px)
  .caption{bottom:max(28px,8.0svh,calc(env(safe-area-inset-bottom) + 14px))}
 }
 @media(min-width:650px){.caption{bottom:max(18px,env(safe-area-inset-bottom))}}
-</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v15"></head>
+
+/* V17: small native-looking sound control, outside the resource bar. */
+#sound-toggle{position:absolute;top:max(20px,6.8svh,calc(env(safe-area-inset-top) + 10px));right:clamp(20px,6vw,80px);z-index:3;width:44px;height:44px;padding:8px;border:1px solid #8e9d7f;border-radius:50%;background:#f9edcf;box-shadow:0 2px 0 #526e5040;cursor:pointer;touch-action:manipulation}
+#sound-toggle svg{display:block;width:100%;height:100%}#sound-toggle .mute-line{display:none}#sound-toggle.muted .waves{display:none}#sound-toggle.muted .mute-line{display:block}
+#sound-toggle:focus-visible{outline:2px solid #2e5c56;outline-offset:2px}
+@media(max-height:480px) and (orientation:landscape){#sound-toggle{top:62px;right:12px}}
+</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v17"></head>
 <body><main class="stage" aria-label="Jardín de Cinnamoroll">
 <canvas id="world"></canvas><h1 id="area-title">El diario<br><i>de las nubes</i></h1>
-<div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span aria-hidden="true"></span></button>
+<button id="sound-toggle" type="button" aria-label="Silenciar sonido" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h4l5-4v12l-5-4H4z" fill="#638879" stroke="#3d6255" stroke-width="1.5" stroke-linejoin="round"/><path class="waves" d="M16 9q3 3 0 6m3-9q5 6 0 12" fill="none" stroke="#3d6255" stroke-width="1.6" stroke-linecap="round"/><path class="mute-line" d="m4 4 16 16" fill="none" stroke="#8b5e50" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span aria-hidden="true"></span></button>
 <aside id="inventory" aria-label="Mochila">
 <button id="bag-toggle" type="button" aria-label="Ver detalle de la mochila" aria-expanded="false"><span id="bag-icon" aria-hidden="true"></span><span class="bag-word">Mochila</span></button>
 <div id="inventory-counters" aria-label="Recursos"></div>
@@ -152,6 +158,7 @@ h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px)
 <section id="chapter-note" hidden><h3>La primera tarde</h3><p id="chapter-line"></p><button type="button" class="paper-link" id="open-envelope">Abrir el sobre de la primera tarde</button></section><section id="letter" hidden><p>Un recuerdo del jardín:</p><p>Hoy las nubes han pasado despacio sobre las flores.</p></section><section id="memories" hidden><h3>Tarde compartida</h3><p>Milk vino por el puente. Nos sentamos a mirar las nubes hasta que el farol se encendió.</p></section><section id="postcard" hidden><h3>Postal del mirador</h3><img id="postal-picture" alt="Tu postal del mirador" /><p id="postal-caption"></p><button type="button" class="paper-link" id="download-postal">Descargar postal (PNG)</button></section>
 <section id="cafe-notes" hidden><h3>Meriendas del café</h3><ul id="cafe-pages"></ul></section>
 <section id="flower-notes" hidden><h3>Ramos de la terraza</h3><ul id="flower-pages"></ul></section>
+<section id="bird-notes" hidden><h3>Cantos del jardín</h3><ul id="bird-pages"></ul></section>
 <details id="save-tools"><summary>Guardar o trasladar la partida</summary>
 <p>El archivo se queda contigo. Puedes abrirlo desde otra versión compatible.</p>
 <button class="paper-link" type="button" id="export-save">Descargar partida</button>
@@ -290,7 +297,149 @@ const bouquetChoices=[
  {name:'flor de miel',label:'Flor de miel al centro',x:-.73,z:-1.34,color:'efd18a',petal:'fff0b5',note:'Una flor de miel, incluso en una tarde sin sol.',reply:'Mocha: parece que has metido un rayito de sol en el jarrón.'},
  {name:'lavanda',label:'Lavanda al centro',x:1.23,z:-1.32,color:'b2a2d3',petal:'cabbe8',note:'Lavanda cuando la casa se queda en silencio.',reply:'Mocha: esta sabe quedarse en silencio. Me gusta esa.'}
 ];
-let floral={selected:-1,placed:-1,known:0},chapter={done:false};
+let floral={selected:-1,placed:-1,known:0},chapter={done:false},birds=0;
+const birdKinds=[
+ {name:'Petirrojo',color:'d39372',breast:'efc38b',note:'El petirrojo se balancea antes de volar.'},
+ {name:'Herrerillo',color:'87aac7',breast:'e8d58d',note:'El herrerillo deja una nota corta, casi como una risa.'},
+ {name:'Verderón',color:'99af82',breast:'dce8a4',note:'El verderón se esconde entre las hojas y vuelve a asomarse.'}
+];
+const birdPerches={garden:{x:3.18,z:-.68},orchard:{x:-1.55,z:.95},terrace:{x:3.18,z:-1.31}};
+let birdFlight=0,birdAudio=null;
+// V17: original, locally synthesized score; no recordings, downloads or external services.
+const soundKey='cloud-diary-sound';
+let soundOn=true;
+try{soundOn=localStorage.getItem(soundKey)!=='off';}catch{}
+let audioMaster=null,musicBus=null,musicTimer=null,musicTrack=null,musicNext=0,musicBar=0;
+let musicStarts=0,musicBars=0;
+const musicScores={
+ garden:{beat:.82,style:'bell',bars:[
+ [[48,55,60,64],[[0,76,1],[1.5,79,.5],[2,81,1.5]]],
+ [[45,52,57,60],[[0,79,1],[1.5,76,.5],[2.5,74,1]]],
+ [[41,48,53,57],[[0,72,.75],[1,74,1],[2.5,76,1]]],
+ [[43,50,55,59],[[0,71,1.25],[2,74,1.5]]],
+ [[48,55,60,64],[[0,76,1],[1,79,.75],[2,84,1.5]]],
+ [[40,47,52,55],[[0,83,1],[1.5,79,.75],[3,76,.75]]],
+ [[41,48,53,57],[[0,81,1],[1.5,77,.75],[2.5,74,1]]],
+ [[43,50,55,59],[[0,74,.75],[1,71,.75],[2,72,1.75]]],
+ [[45,52,57,60],[[0,69,1],[1.5,72,1],[3,76,.75]]],
+ [[40,47,52,55],[[0,71,1],[1.5,74,.75],[2.5,76,1]]],
+ [[41,48,53,57],[[0,77,1.5],[2,81,1],[3.5,79,.5]]],
+ [[43,50,55,59],[[0,79,1.5],[2,74,1.5]]],
+ [[48,55,60,64],[[0,76,1],[1.5,79,.5],[2,84,1.5]]],
+ [[45,52,57,60],[[0,81,1],[1.5,79,.75],[2.5,76,1]]],
+ [[41,48,53,57],[[0,77,1],[1.5,74,.75],[2.5,72,1]]],
+ [[43,50,55,59],[[0,74,1],[1.5,71,.5],[2,72,1.8]]]
+ ]},
+ cafe:{beat:.73,style:'piano',bars:[
+ [[48,55,59,64],[[0,67,1],[1,69,.75],[2.5,71,1]]],
+ [[45,52,55,60],[[0,72,.75],[1,71,.75],[2,67,1.5]]],
+ [[50,57,60,65],[[0,65,1],[1.5,69,.75],[2.5,72,1]]],
+ [[43,50,53,59],[[0,71,1.5],[2,67,1.5]]],
+ [[48,55,59,64],[[0,64,.75],[1,67,.75],[2.5,72,1]]],
+ [[40,47,55,62],[[0,71,1],[1.5,67,.75],[2.5,64,1]]],
+ [[41,48,57,64],[[0,65,1],[1.5,69,.75],[2.5,67,1]]],
+ [[43,50,53,59],[[0,62,1],[1.5,67,1],[3,64,.75]]]
+ ]}
+};
+function synthNote(ctx,bus,midi,at,hold,level,style='piano'){
+ const hz=440*Math.pow(2,(midi-69)/12);
+ const partials=style==='bell'?[[1,.76,.80],[2.01,.14,.32],[3.02,.06,.20],[4.13,.025,.12]]:[[1,.70,.85],[2,.18,.35],[3,.075,.22],[4,.025,.12]];
+ for(const [ratio,amp,life] of partials){
+  const o=ctx.createOscillator(),g=ctx.createGain(),decay=Math.min(2.5,Math.max(.22,hold*life+.36));
+  o.type='sine';o.frequency.value=hz*ratio;
+  g.gain.setValueAtTime(.00001,at);g.gain.exponentialRampToValueAtTime(Math.max(.00002,level*amp),at+.02);g.gain.exponentialRampToValueAtTime(Math.max(.00002,level*amp*.40),at+Math.min(.19,decay*.55));g.gain.exponentialRampToValueAtTime(Math.max(.00002,level*amp*.045),at+decay*.88);g.gain.exponentialRampToValueAtTime(.00001,at+decay);
+  o.connect(g);g.connect(bus);o.start(at);o.stop(at+decay+.03);
+ }
+}
+function scoreBar(ctx,bus,track,index,at){
+ const score=musicScores[track],b=score.beat,[chord,lead]=score.bars[index%score.bars.length];
+ // Bass plus a gently spaced broken chord, with deliberately alternating phrasing.
+ for(const [offset,n,hold,amp] of [[0,chord[0],1.75,.09],[.5,chord[1],1.1,.055],[1,chord[2],1.1,.047],[1.5,chord[3],1.1,.052],[2,chord[index%2?1:0],1.4,.075],[2.5,chord[2],1,.049],[3,chord[3],1.05,.045],[3.5,chord[1],.65,.036]]){
+  synthNote(ctx,bus,n,at+offset*b,hold*b,amp,'piano');
+ }
+ for(const [offset,n,hold] of lead)synthNote(ctx,bus,n,at+offset*b,hold*b,.105,score.style);
+}
+function currentMusic(){return area==='cafe'?'cafe':'garden';}
+function uiSound(){
+ const b=$('#sound-toggle');if(!b)return;
+ b.setAttribute('aria-pressed',String(soundOn));b.setAttribute('aria-label',soundOn?'Silenciar sonido':'Activar sonido');
+ b.classList.toggle('muted',!soundOn);
+}
+function stopMusic(){
+ if(musicTimer!==null){clearInterval(musicTimer);musicTimer=null;}
+ if(musicBus&&birdAudio){
+  const old=musicBus,t=birdAudio.currentTime;
+  old.gain.cancelScheduledValues(t);old.gain.setTargetAtTime(.00001,t,.08);
+  setTimeout(()=>{try{old.disconnect()}catch{}},430);
+ }
+ musicBus=null;musicTrack=null;
+}
+function pumpMusic(){
+ if(!soundOn||document.hidden||birdAudio?.state!=='running'||!musicBus)return;
+ let now=birdAudio.currentTime;
+ if(musicNext<now-.05)musicNext=now+.05;
+ if(musicNext<=now+.55){
+  scoreBar(birdAudio,musicBus,musicTrack,musicBar,musicNext);
+  musicBar=(musicBar+1)%musicScores[musicTrack].bars.length;
+  musicNext+=4*musicScores[musicTrack].beat;musicBars++;
+ }
+}
+function startMusic(){
+ if(!soundOn||document.hidden||birdAudio?.state!=='running')return;
+ const next=currentMusic();
+ if(musicTrack===next&&musicTimer!==null)return;
+ stopMusic();
+ musicBus=birdAudio.createGain();musicBus.gain.setValueAtTime(.00001,birdAudio.currentTime);
+ musicBus.gain.setTargetAtTime(1.40,birdAudio.currentTime,.35);musicBus.connect(audioMaster);
+ musicTrack=next;musicBar=0;musicNext=birdAudio.currentTime+.06;musicStarts++;
+ pumpMusic();musicTimer=setInterval(pumpMusic,180);
+}
+function prepareBirdAudio(){
+ if(!soundOn||document.hidden)return;
+ try{
+  const Audio=window.AudioContext||window.webkitAudioContext;if(!Audio)return;
+  if(!birdAudio||birdAudio.state==='closed'){
+   birdAudio=new Audio();audioMaster=birdAudio.createGain();audioMaster.gain.value=.80;audioMaster.connect(birdAudio.destination);
+   birdAudio.addEventListener('statechange',()=>{if(birdAudio.state==='running')startMusic();});
+  }
+  audioMaster.gain.setTargetAtTime(.80,birdAudio.currentTime,.03);
+  if(birdAudio.state==='suspended'||birdAudio.state==='interrupted')birdAudio.resume().then(startMusic).catch(()=>{});
+  else startMusic();
+ }catch{}
+}
+function setSoundEnabled(on){
+ soundOn=on;try{localStorage.setItem(soundKey,on?'on':'off')}catch{}uiSound();
+ if(on)prepareBirdAudio();else{
+  stopMusic();
+  if(audioMaster&&birdAudio){audioMaster.gain.setTargetAtTime(.00001,birdAudio.currentTime,.025);}
+ }
+}
+function chirp(i){
+ if(!soundOn||!birdAudio||birdAudio.state!=='running'||document.hidden)return;
+ try{
+  const t=birdAudio.currentTime;
+  if(musicBus){musicBus.gain.cancelScheduledValues(t);musicBus.gain.setTargetAtTime(.17,t,.035);musicBus.gain.setTargetAtTime(1.40,t+.47,.20);}
+  const seq=[[820,1120,900],[1450,1900,1620],[1050,1300,1650]][i];
+  seq.forEach((f,j)=>{const start=t+j*.14,o=birdAudio.createOscillator(),gain=birdAudio.createGain();o.type='sine';o.frequency.setValueAtTime(f,start);o.frequency.exponentialRampToValueAtTime(f*1.35,start+.08);gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(.065,start+.027);gain.gain.exponentialRampToValueAtTime(.0001,start+.12);o.connect(gain);gain.connect(audioMaster);o.start(start);o.stop(start+.13);});
+ }catch{}
+}
+function gameChime(kind){
+ if(!soundOn||birdAudio?.state!=='running'||document.hidden)return;
+ const notes=kind==='collect'?[76,79]:kind==='bloom'?[72,76,79]:kind==='cook'?[65,69,72]:[67,72];
+ notes.forEach((note,j)=>synthNote(birdAudio,audioMaster,note,birdAudio.currentTime+j*.095,.25,.040,'bell'));
+}
+function birdKind(){return (porchToday+['garden','orchard','terrace'].indexOf(area))%3;}
+function refreshBirdNotes(){
+ const el=$('#bird-notes'),list=$('#bird-pages');el.hidden=!birds;list.replaceChildren();
+ birdKinds.forEach((bird,i)=>{if(birds&(1<<i)){const li=document.createElement('li');li.textContent=bird.note;list.append(li);}});
+}
+function watchBird(){
+ if(!supplies.visited||!birdPerches[area])return;
+ const i=birdKind(),first=!(birds&(1<<i));birds|=1<<i;birdFlight=2.5;chirp(i);
+ savePortable();refreshBirdNotes();
+ say(first?'¡'+birdKinds[i].name+'! Has apuntado su canto en el diario.':birdKinds[i].name+': vuelve a saludarte.');
+}
+
 const dailyIdeas=[
  'Busca un sitio del mirador donde queden bien las nubes y prueba una cometa de otro color.',
  'Prepara té y mira cómo se ve la casita con el farol encendido.',
@@ -323,7 +472,7 @@ function dailyIdea(d=new Date()){
 }
 function chapterReady(){return planted===7&&supplies.visited&&!!composition.saved&&floral.placed>=0;}
 function trailHint(){
- if(chapter.done)return 'Ya tienes un recuerdo de esta primera tarde. Puedes volver a cualquier rincón sin empezar de nuevo.';
+ if(chapter.done)return 'Ya tienes un recuerdo de esta primera tarde. Escucha a los pájaros del jardín, del huerto y de la terraza cuando te apetezca.';
  if(planted!==7)return 'Riega las tres flores del jardín. El diario guarda un recuerdo del jardín y puedes usar esas flores con Mocha.';
  if(!supplies.made.tea)return 'Cruza al huerto por la derecha. Recoge limón y menta y prueba el té en el hornillo de la casita.';
  if(!supplies.visited){
@@ -413,15 +562,36 @@ function serve(s){
 
 const milk={x:supplies.visited?.75:1.95,z:supplies.visited?.22:2.08};
 let milkWalk=0;
+const cafeMilk={x:-.55,z:-1.02},mocha={x:2.50,z:.21};
+let routineClock=0;
+const routes={
+ garden:[{x:.75,z:.22},{x:1.55,z:1.72}],
+ cafe:[{x:-.55,z:-1.02},{x:.65,z:-1.30}],
+ terrace:[{x:2.50,z:.21},{x:2.97,z:1.08}]
+};
+function actor(a){return a==='milk'?milk:a==='cafe-talk'?cafeMilk:a==='mocha'?mocha:null;}
+function advanceRoutine(step){
+ if(!supplies.visited&&area!=='terrace')return;
+ const key=area==='garden'?'milk':area==='cafe'?'cafe-talk':area==='terrace'?'mocha':null;
+ const route=routes[area],npc=actor(key);
+ if(!route||!npc||pending===key||document.querySelector('dialog[open]'))return;
+ routineClock+=step;
+ const time=(routineClock+(porchToday*2))%18;
+ const dest=route[time<9?0:1],dx=dest.x-npc.x,dz=dest.z-npc.z,d=Math.hypot(dx,dz);
+ npc.moving=d>.04;
+ if(npc.moving){const k=Math.min(d,step*.57)/d;npc.x+=dx*k;npc.z+=dz*k;}
+ placeExtra();
+}
+
 const guestBusy=()=>$('#visit').open;
 function refreshGuest(){
- $('#guest-line').textContent=supplies.visited?'Me quedo un ratito. Desde aquí se ven pasar las nubes de dos en dos.':supplies.portions>0?'¡Huele a frutos rojos! ¿Tomamos un trocito juntos?':'He venido siguiendo las nubes. Si haces tarta de frutos rojos, puedo quedarme a merendar.';
+ $('#guest-line').textContent=supplies.visited?(milk.z>1?'He salido a estirar las orejas. ¡Cuántos pájaros hay hoy!':'Me quedo un ratito. Desde aquí se ven pasar las nubes de dos en dos.'):supplies.portions>0?'¡Huele a frutos rojos! ¿Tomamos un trocito juntos?':'He venido siguiendo las nubes. Si haces tarta de frutos rojos, puedo quedarme a merendar.';
  const b=$('#offer');b.hidden=supplies.visited;b.disabled=supplies.portions<1;
  $('#memories').hidden=!supplies.visited;
 }
 const PORTABLE='cloud-diary-portable-12', LEGACY_PORTABLES=['cloud-diary-portable-11','cloud-diary-portable-10','cloud-diary-portable-9','cloud-diary-portable-8'], FORMAT='el-diario-de-las-nubes';
 function saveSnapshot(){
- return {format:FORMAT,version:5,flowers:planted,cafe:{cloth:cafe.cloth},service:{...service},floral:{...floral},chapter:{done:chapter.done},pantry:{bag:[...supplies.bag],
+ return {format:FORMAT,version:6,birds,flowers:planted,cafe:{cloth:cafe.cloth},service:{...service},floral:{...floral},chapter:{done:chapter.done},pantry:{bag:[...supplies.bag],
   made:{tea:!!supplies.made.tea,tart:!!supplies.made.tart,jam:!!supplies.made.jam},
   gathered:supplies.gathered,evening:supplies.evening,portions:supplies.portions,visited:supplies.visited},
   postcard:{sky:composition.sky,kite:composition.kite,saved:composition.saved?{...composition.saved}:null}};
@@ -431,7 +601,7 @@ function validateSave(o){
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
  const look=v=>exact(v,['sky','kite'])&&integer(v.sky,0,2)&&integer(v.kite,0,2);
  const v=o?.version,base=['format','version','flowers','pantry','postcard'];
- if(![1,2,3,4,5].includes(v)||!exact(o,v===5?[...base,'cafe','service','floral','chapter']:v===4?[...base,'cafe','service','floral']:v===3?[...base,'cafe','service']:v===2?[...base,'cafe']:base)||o.format!==FORMAT||!integer(o.flowers,0,7))return null;
+ if(![1,2,3,4,5,6].includes(v)||!exact(o,v===6?[...base,'cafe','service','floral','chapter','birds']:v===5?[...base,'cafe','service','floral','chapter']:v===4?[...base,'cafe','service','floral']:v===3?[...base,'cafe','service']:v===2?[...base,'cafe']:base)||o.format!==FORMAT||!integer(o.flowers,0,7))return null;
  if(v>=2&&(!exact(o.cafe,['cloth'])||!integer(o.cafe.cloth,0,2)))return null;
  const p=o.pantry,c=o.postcard;
  if(!exact(p,['bag','made','gathered','evening','portions','visited'])||!Array.isArray(p.bag)||p.bag.length!==3||!p.bag.every(n=>integer(n,0,12))
@@ -451,10 +621,11 @@ function validateSave(o){
     ||(f.known&~o.flowers)||(f.selected>=0&&!(o.flowers&(1<<f.selected)))
     ||(f.placed>=0&&!(f.known&(1<<f.placed))))return null;
  }
- if(v===5&&(!exact(o.chapter,['done'])||typeof o.chapter.done!=='boolean'
+ if(v>=5&&(!exact(o.chapter,['done'])||typeof o.chapter.done!=='boolean'
    ||(o.chapter.done&&(o.flowers!==7||!p.visited||!c.saved||o.floral.placed<0))))return null;
- return {format:FORMAT,version:5,flowers:o.flowers,cafe:{cloth:v>=2?o.cafe.cloth:0},
-  chapter:{done:v===5?o.chapter.done:false},
+ if(v===6&&(!integer(o.birds,0,7)||(o.birds&&!p.visited)))return null;
+ return {format:FORMAT,version:6,birds:v===6?o.birds:0,flowers:o.flowers,cafe:{cloth:v>=2?o.cafe.cloth:0},
+  chapter:{done:v>=5?o.chapter.done:false},
   floral:v>=4?{selected:o.floral.selected,placed:o.floral.placed,known:o.floral.known}:{selected:-1,placed:-1,known:0},
   service:v>=3?{tea:o.service.tea,shared:o.service.shared,last:o.service.last}:{tea:p.made.tea?1:0,shared:0,last:0},pantry:{bag:[...p.bag],made:{tea:p.made.tea,tart:p.made.tart,jam:p.made.jam},gathered:p.gathered,evening:p.evening,portions:p.portions,visited:p.visited},
   postcard:{sky:c.sky,kite:c.kite,saved:c.saved?{sky:c.saved.sky,kite:c.saved.kite}:null}};
@@ -466,7 +637,7 @@ function useSnapshot(clean){
  cafe=clean.cafe;
  service=clean.service;
  floral=clean.floral;
- chapter=clean.chapter;
+ chapter=clean.chapter;birds=clean.birds;birdFlight=0;
  milk.x=supplies.visited?.75:1.95;milk.z=supplies.visited?.22:2.08;milkWalk=0;
 }
 function readCopy(key){try{return validateSave(JSON.parse(localStorage.getItem(key)));}catch{return null;}}
@@ -506,7 +677,7 @@ $('#apply-save').onclick=()=>{
  const clean=staged;
  try{localStorage.setItem(PORTABLE,JSON.stringify(clean));}
  catch{status('Este navegador no dejó guardar la copia. No se ha cambiado tu partida.');return;}
- useSnapshot(clean);updateInventory(false);clearImport();sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();refreshExtra();
+ useSnapshot(clean);updateInventory(false);clearImport();sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();refreshBirdNotes();syncChapter();refreshExtra();
  status('Partida restaurada.');
 };
 $('#book').addEventListener('close',()=>{clearImport();status('');});
@@ -551,6 +722,7 @@ const iconPaths={
  post:'<rect x="3" y="5" width="18" height="14" rx="2" fill="#f6e5c4"/><circle cx="8" cy="9" r="2" fill="#ebc073"/><path d="m17 16-5-6-6 6z" fill="#8bb4a8"/>',
  pick:'<path d="M3 11h18l-3 9H6z" fill="#dcb684"/><path d="M8 11V8a4 4 0 0 1 8 0v3M8 14l1 3m6-3-1 3"/>',
  restock:'<path d="M19 8a8 8 0 1 0 1 8M20 3v6h-6" fill="none"/>',
+ bird:'<path d="M5 15c-1-6 7-10 12-6l4 2-4 3c-1 6-10 7-12 1z" fill="#d8b49b"/><path d="m5 15-3 3m9-4 4 2m-5 4-1 2m4-2v2"/><circle cx="16" cy="10" r="1" fill="#486257"/>',
  bag:'<path d="M7 6V5c0-4 10-4 10 0v1M5 8h14l2 13H3z" fill="#ceab7b"/><path d="M5 9c2 6 12 6 14 0M10 13h4v3h-4z" fill="#f1d7a4"/>',
  lemon:'<path d="M3 13c-1-5 4-10 10-9l2 1 3-1-1 3c5 5 1 12-6 13-6 1-8-3-8-7z" fill="#f5d165"/><path d="M13 4c1-3 4-3 7-2-1 3-4 4-7 2" fill="#85b48b"/>',
  mint:'<path d="M12 19V9M12 13C4 15 2 6 4 4c6 0 9 3 8 9M12 15c7 0 10-5 7-10-5 1-7 5-7 10" fill="#8fc59e"/><path d="m6 7 5 5m6-3-4 5"/>',
@@ -562,6 +734,7 @@ function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="#486257" s
 function actionIcon(a,label){
  if(a.startsWith('pick'))return 'pick';if(a.startsWith('flower'))return 'flower';
  if(a==='daily-porch')return ['tea','flower','post'][porchToday];
+ if(a==='bird')return 'bird';
  if(a==='milk'||a==='mocha'||a==='cafe-talk')return 'chat';if(a==='cafe')return 'door';
  if(a==='garden'||label.startsWith('Volver')||label.startsWith('Salir'))return 'left';
  if(a==='orchard'||a==='lookout'||a==='terrace')return 'right';
@@ -609,14 +782,14 @@ function refreshKitchen(){
 function cook(r){
  if(area!=='cafe'||!$('#kitchen').open||(!supplies.made[r.need]&&r.need)||r.use.some((n,i)=>supplies.bag[i]<n)||((r.key==='tart'&&supplies.portions>=8)||(r.key==='tea'&&service.tea>=8)))return;
  supplies.bag=supplies.bag.map((n,i)=>n-r.use[i]);const first=!supplies.made[r.key];supplies.made[r.key]=true;if(r.key==='tart')supplies.portions=Math.min(supplies.portions+1,8);if(r.key==='tea')service.tea=Math.min(service.tea+1,8);
- saveSupplies();refreshExtra();refreshKitchen();
+ saveSupplies();refreshExtra();refreshKitchen();gameChime('cook');
  $('#cooking-note').textContent=first?r.text:'Has vuelto a preparar '+r.name.toLowerCase()+'.';
  say(first?r.text:'La cocina huele genial.');
 }
 function hotspot(action,x,y,z,label,glyph='✧'){
  const b=document.createElement('button');b.type='button';b.className='hotspot';
  b.setAttribute('aria-label',label);b.innerHTML='<span aria-hidden="true">'+icon(actionIcon(action,label))+'</span>';b.title=label;
- b.addEventListener('click',()=>{pending=action;target={x:action==='milk'?milk.x-1.10:action==='cafe-talk'?x+1.50:action==='mocha'?x-1.87:action==='daily-porch'?x+1.35:x,z:(action==='milk'?milk.z:z)+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?1.09:action==='daily-porch'?.48:.30)};$('#hint').hidden=true;});
+ b.addEventListener('click',()=>{pending=action;if(action==='bird')prepareBirdAudio();const npc=actor(action),ax=npc?.x??x,az=npc?.z??z;target={x:action==='milk'?ax-1.10:action==='cafe-talk'?ax+1.25:action==='mocha'?ax-1.55:action==='daily-porch'?x+1.35:action==='bird'?x+(x>0?-.95:.95):x,z:az+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?.88:action==='daily-porch'?.48:.30)};$('#hint').hidden=true;});
  $('#spots').append(b);extra.push({b,x,y,z,action});
 }
 function refreshExtra(){
@@ -655,11 +828,13 @@ function refreshExtra(){
 
   if(supplies.made.tea)hotspot('lamp',.24,.83,-1.05,supplies.evening?'Apagar el farol':'Encender el farol','◌');
  }
+ if(supplies.visited&&birdPerches[area]){const p=birdPerches[area];hotspot('bird',p.x,.88,p.z,'Escuchar al pájaro');}
  if(stage){stage.dataset.light=area==='lookout'?skies[composition.sky].key:(supplies.evening?'dusk':'day');stage.dataset.area=area;}
  if(viewX&&viewY)placeExtra();
 }
-function placeExtra(){extra.forEach(q=>{const u=project(q.action==='milk'?milk.x:q.x,q.y,q.action==='milk'?milk.z:q.z);q.b.style.left=u[0]+'%';q.b.style.top=u[1]+'%';});}
+function placeExtra(){extra.forEach(q=>{const npc=actor(q.action),u=project(npc?.x??q.x,q.y,npc?.z??q.z);q.b.style.left=u[0]+'%';q.b.style.top=u[1]+'%';});}
 function arrive(a){
+ if(a==='bird'){watchBird();return;}
  if(a==='daily-porch'){if(area==='garden')say(porchScenes[porchToday].say);return;}
  if(a==='cook'){if(area==='cafe')openKitchen();return;}
  if(a==='mocha'){if(area==='terrace')askMocha();return;}
@@ -689,14 +864,14 @@ function arrive(a){
  if(a.startsWith('pick')){
   const i=Number(a.slice(4));
   if(area!=='orchard'||supplies.gathered&(1<<i))return;
-  supplies.gathered|=1<<i;supplies.bag[i]=Math.min(12,supplies.bag[i]+2);saveSupplies();refreshExtra();say('A la cesta: '+ingredients[i].plural+'.');return;
+  supplies.gathered|=1<<i;supplies.bag[i]=Math.min(12,supplies.bag[i]+2);saveSupplies();refreshExtra();gameChime('collect');say('A la cesta: '+ingredients[i].plural+'.');return;
  }
  if(a==='restock'){if(area!=='orchard')return;supplies.gathered=0;saveSupplies();refreshExtra();say('He preparado otra cesta para cuando te apetezca recoger.');return;}
- const from=area;area=a;player=a==='orchard'&&from==='terrace'?{x:2.98,z:-1.10}:a==='cafe'?{x:.05,z:1.90}:a==='garden'&&from==='cafe'?{x:-1.05,z:-.75}:{x:a==='garden'?(from==='lookout'?-2.98:2.98):-2.98,z:1.62};target={...player};phase=0;
+ const from=area;area=a;startMusic();birdFlight=0;player=a==='orchard'&&from==='terrace'?{x:2.02,z:-.22}:a==='cafe'?{x:.78,z:1.12}:a==='garden'&&from==='cafe'?{x:-.64,z:.18}:{x:a==='garden'?(from==='lookout'?-2.05:2.05):-2.04,z:1.90};target={...player};phase=0;
  $('#area-title').innerHTML=a==='orchard'?'El huerto<br><i>de la colina</i>':a==='lookout'?'El mirador<br><i>de las nubes</i>':a==='cafe'?'La casita<br><i>del café</i>':a==='terrace'?'La terraza<br><i>de las flores</i>':'El diario<br><i>de las nubes</i>';
  refreshExtra();say(a==='orchard'?'Si recogemos un poco, podremos preparar algo en la casita.':a==='lookout'?'Elige la luz y la cometa. El caballete guarda la postal.':a==='cafe'?'El hornillo está a la derecha; la mesa tiene manteles en el cajón.':a==='terrace'?'Mocha guarda un jarrón para las flores de tu jardín.':'La casita ya está cerca.');
 }
-function enter(i){if(!(planted&(1<<i))){water=1;waterAt=i;}const was=planted&(1<<i);planted|=1<<i;savePortable();sync();if(was)say('La flor de '+flowers[i].name.toLowerCase()+' sigue contenta.');else if(planted===7){say('¡Florecieron las tres! Mira la última página del diario.');}else say(['La rosa ya está despierta.','La flor de miel se ha estirado al sol.','La lavanda ya huele a primavera.'][i]);}
+function enter(i){if(!(planted&(1<<i))){water=1;waterAt=i;gameChime('bloom');}const was=planted&(1<<i);planted|=1<<i;savePortable();sync();if(was)say('La flor de '+flowers[i].name.toLowerCase()+' sigue contenta.');else if(planted===7){say('¡Florecieron las tres! Mira la última página del diario.');}else say(['La rosa ya está despierta.','La flor de miel se ha estirado al sol.','La lavanda ya huele a primavera.'][i]);}
 function go(i){const f=flowers[i];pending=i;target={x:f.x,z:f.z+.40};$('#hint').hidden=true;}
 $('#diary').onclick=()=>{if(!setView){syncChapter();$('#book').showModal();return;}target={x:table.x,z:table.z+.60};pending=3;$('#hint').hidden=true;};
 function project(x,y,z){return [(x*viewX+1)*50,(1-(y*.81-z*.59-cy)*viewY)*50];}
@@ -755,7 +930,7 @@ function flowerPatch(x,z,col='e9b9b4'){
 }
 function scene(t){
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
- if(area==='orchard'){orchardScene(t);hero(t);return;}
+ if(area==='orchard'){orchardScene(t);drawBird(t);hero(t);return;}
  if(area==='lookout'){lookoutScene(t);hero(t);return;}
  if(area==='cafe'){cafeScene(t);hero(t);return;}
  if(area==='terrace'){terraceScene(t);hero(t);return;}
@@ -856,7 +1031,7 @@ signpost(3.49,1.13);
  if(supplies.made.jam){B(-1.50,.40,-1.18,.095,.022,.055,'af8264');E(-1.50,.48,-1.17,.047,.066,.042,'ba728d');E(-1.50,.534,-1.17,.052,.019,.048,'f7e4bb');}
  bridge(3.72,1.64,1);
  if(supplies.visited)bridge(-3.46,1.59,-1);
- drawMilk(t);
+ drawMilk(t);drawBird(t);
  hero(t);
  if(water>0&&waterAt>=0){const {x,z}=player,f=flowers[waterAt];E(x+.38,.45,z+.24,.122,.09,.08,'73aaa9');for(let i=0;i<6;i++){const q=(water*1.6+i*.19)%1;E(f.x+Math.sin(i*2)*.15,.25+q*.31,f.z+.16,.022,.038,.019,'82c0dd');}}
 }
@@ -919,7 +1094,7 @@ function bouquet(x,y,z,i,t,scale=1){
  }
 }
 function drawMocha(t){
- const x=2.50,z=.21,b=.012*Math.sin(t*4.5),bl=t%6.03>5.83?.18:1;
+ const {x,z}=mocha,b=.012*Math.sin(t*4.5)+(mocha.moving?Math.abs(Math.sin(t*10))*.045:0),bl=t%6.03>5.83?.18:1;
  const M=(dx,y,dz,w,h,l,col,shape=0,roll=0)=>draw(x+dx,y+b,z+dz,w,h,l,col,shape,.07,roll,.71);
  E(x,.151,z,.47,.020,.28,'a3b397');
  M(0,.344,-.056,.225,.209,.185,'b58766');
@@ -982,7 +1157,7 @@ function terraceScene(t){
  E(3.17,.162,1.22,.63,.015,.32,'a9bf92');
  for(let i=0;i<8;i++)E(2.70+.14*i,.192,1.69+.17*Math.sin(i),.051,.046,.042,i%2?'ecd9af':'b4a5c9');
  bridge(-3.39,1.66,-1);
- drawMocha(t);
+ drawMocha(t);drawBird(t);
 }
 function cafeScene(t){
  const fabric=fabrics[cafe.cloth];
@@ -1125,7 +1300,7 @@ function lookoutScene(t){
  bridge(-3.48,1.65,-1);
 }
 function drawMilk(t,inside=false){
- const {x,z}=inside?{x:-.55,z:-1.02}:milk, b=.014*Math.sin(t*5.8)+(milkWalk?Math.abs(Math.sin(t*10))*.051:0);
+ const {x,z}=inside?cafeMilk:milk, b=.014*Math.sin(t*5.8)+((inside?cafeMilk.moving:milkWalk||milk.moving)?Math.abs(Math.sin(t*10))*.051:0);
  const m=(dx,y,dz,w,h,l,col,roll=0)=>draw(x+dx,y+b,z+dz,w,h,l,col,0,-.06,roll,.9);
  if(supplies.visited&&!inside){
   E(.75,.149,.22,.56,.023,.36,'d9b5ad');
@@ -1149,6 +1324,17 @@ function drawMilk(t,inside=false){
   const u=i/10,a=u*5.15,r=.060*(1-u*.56);
   m(-.009+Math.cos(a)*r,.714+Math.sin(a)*r,.087,.031-.014*u,.033-.016*u,.028-.014*u,'f8f4e6');
  }
+}
+function drawBird(t){
+ const p=birdPerches[area];if(!p||!supplies.visited)return;
+ const kind=birdKinds[birdKind()],flight=birdFlight>0?Math.sin(Math.PI*birdFlight/2.5):0;
+ const x=p.x+(p.x>0?-.62:.62)*flight,z=p.z-.42*flight,y=.48+1.25*flight;
+ E(p.x,.17,p.z,.23,.022,.17,'93b18a'); B(p.x,.30,p.z,.029,.14,.026,'a98d71'); B(p.x,.43,p.z,.16,.025,.048,'ad8969');
+ E(x,y+.107,z,.145,.105,.092,kind.color);E(x+.105,y+.181,z,.081,.087,.073,kind.color);
+ E(x+.032,y+.095,z+.062,.108,.075,.051,kind.breast);
+ E(x-.113,y+.13,z,.075,.026,.046,kind.color);E(x+.173,y+.165,z+.027,.047,.021,.029,'e5ab64');
+ E(x+.135,y+.204,z+.066,.016,.017,.010,'4e463d');
+ if(flight>.05){E(x,y+.13+.04*Math.sin(t*28),z-.10,.085,.023,.10,kind.color);E(x,y+.13-.04*Math.sin(t*28),z+.12,.085,.023,.102,kind.color);}
 }
 function hero(t){
  const {x,z}=player;
@@ -1191,8 +1377,19 @@ function frame(ms){const step=Math.min(.085,(ms-previous)/1000);previous=ms;
   if(d<.035){milkWalk=0;milk.x=.75;milk.z=.22;}else{const k=Math.min(d,step*1.20)/d;milk.x+=dx*k;milk.z+=dz*k;}
   placeExtra();
  }
+ if(!milkWalk)advanceRoutine(step);birdFlight=Math.max(0,birdFlight-step);
  let dx=target.x-player.x,dz=target.z-player.z,d=Math.hypot(dx,dz);if(d>.045){const s=Math.min(d,step*2.9)/d;player.x+=dx*s;player.z+=dz*s;phase+=step*12;}else{phase*=.82;if(pending!==-1){const action=pending;pending=-1;if(action===3){syncChapter();if(!$('#book').open)$('#book').showModal();}else if(typeof action==='number')enter(action);else arrive(action);}}water=Math.max(0,water-step*1.65);scene(ms/1000);requestAnimationFrame(frame);}
 if(!setView){$('#hint').textContent='WebGL no disponible';say('Este navegador no puede dibujar el jardín 3D. Prueba Safari, Chrome o Edge con WebGL.');buttons.forEach(b=>b.hidden=true);}
-sync();updateInventory(false);refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
-setInterval(()=>syncDailyScene(),30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncDailyScene();});
+sync();updateInventory(false);refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();refreshBirdNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
+uiSound();
+$('#sound-toggle').addEventListener('click',()=>setSoundEnabled(!soundOn));
+document.addEventListener('click',e=>{if(!e.target.closest('#sound-toggle'))prepareBirdAudio();},true);
+document.addEventListener('keydown',e=>{if(e.key!=='Tab'&&!e.target.closest?.('#sound-toggle'))prepareBirdAudio();},true);
+setInterval(()=>syncDailyScene(),30000);
+document.addEventListener("visibilitychange",()=>{
+ if(document.hidden){stopMusic();if(birdAudio?.state==='running')birdAudio.suspend().catch(()=>{});}
+ else {syncDailyScene();if(soundOn&&birdAudio)prepareBirdAudio();}
+});
+window.addEventListener('pagehide',()=>{stopMusic();if(birdAudio?.state==='running')birdAudio.suspend().catch(()=>{});});
+
 </script></body></html>
