@@ -1,0 +1,995 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dfede0"><title>El diario de las nubes</title><style>*{box-sizing:border-box} :root{color-scheme:light;--ink:#314b50;font-family:Georgia,serif} [hidden]{display:none!important}
+body{margin:0;background:#e4ecdc;color:var(--ink);min-height:100svh}
+.stage{height:100svh;min-height:370px;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 23% 12%,#f8efd6 1%,#d3e9e1 36%,transparent 60%),linear-gradient(#a7ccda,#edf1d8 74%,#f4eecc);touch-action:none}
+canvas{width:100%;height:100%;display:block}
+h1{margin:0;position:absolute;top:max(18px,env(safe-area-inset-top));left:max(24px,calc((100vw - 980px)/2));font-size:clamp(30px,5.2vw,58px);line-height:.97;font-weight:400;letter-spacing:-.052em;color:#294a50;pointer-events:none} h1 i{font-weight:400}
+#spots{position:absolute;inset:0;pointer-events:none}
+.hotspot{position:absolute;transform:translate(-50%,-50%);width:54px;height:54px;display:grid;place-items:center;border:0;background:none;padding:0;pointer-events:auto;cursor:pointer;touch-action:manipulation;color:#fff7da;font:bold 29px Georgia;text-shadow:0 1px 4px #604529,0 0 11px #eed8a6}
+.hotspot span{transform:translateY(-11px);animation:shimmer 2.2s ease-in-out infinite;pointer-events:none}
+.hotspot.done span{opacity:0;animation:none}
+.hotspot:focus-visible{outline:2px solid #2e5c56;border-radius:50%;outline-offset:2px}
+#diary span{font-size:31px;transform:translateY(-15px)} #diary.ready span{color:#ffe9a8;text-shadow:0 0 10px #e89542,0 1px 3px #684649}
+.caption{position:absolute;bottom:max(25px,calc(env(safe-area-inset-bottom) + 13px));left:5%;right:5%;text-align:center;pointer-events:none;color:#345454;font-size:clamp(16px,3.9vw,23px);line-height:1.25}
+.caption p{margin:0 auto 6px;max-width:38ch}.caption small{font-size:.66em;font-style:italic}
+dialog{width:min(430px,calc(100% - 38px));max-height:84svh;overflow:auto;border:0;border-radius:3px 12px 12px 4px;padding:28px 31px 26px 39px;color:#4b3d33;background:linear-gradient(90deg,#d9be94 0,#f7ecd3 6%,#fffae8 16%,#fff7e1);box-shadow:-7px 4px 0 #8d6150,0 14px 60px #233c4661}
+dialog::backdrop{background:#324f4f70} dialog button{float:right;border:0;background:none;font:24px Georgia;color:#765744;min-width:44px;min-height:44px;cursor:pointer}
+dialog h2{font:italic 31px Georgia;margin:6px 0 17px}dialog p{line-height:1.65;margin:0 0 14px}.date{font-size:13px;font-style:italic;color:#735d49}.sig{font-style:italic;font-size:21px}
+#letter{border-top:1px solid #dac6a5;margin-top:18px;padding-top:17px}
+@keyframes shimmer{0%,100%{opacity:.59}50%{opacity:1}} @media(prefers-reduced-motion:reduce){.hotspot span{animation:none}} @media(max-height:480px) and (orientation:landscape){h1{font-size:30px}.caption{bottom:8px}}
+
+h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px);font-size:clamp(28px,5vw,46px);letter-spacing:-.045em;line-height:.94;color:#325454}
+.caption{bottom:max(32px,calc(env(safe-area-inset-bottom) + 19px));color:#315450}
+.caption small{color:#465d50}
+.stage{background:radial-gradient(ellipse at 18% 20%,#f7edcb 1%,#deede0 37%,transparent 64%),linear-gradient(#a4cbd8,#edf1d8 72%,#f4eccc)}
+@media(orientation:portrait){
+ h1{top:max(23px,9.3svh,calc(env(safe-area-inset-top) + 12px));}
+ .caption{bottom:max(25px,10.5svh,calc(env(safe-area-inset-bottom) + 13px));}
+}
+.stage[data-light="dusk"]{background:radial-gradient(ellipse at 25% 39%,#f8d8b8 0%,#dfc4bf 35%,transparent 60%),linear-gradient(#848db0,#bbabb7 65%,#e8c5ae)}
+.stage[data-light="dusk"] canvas{filter:saturate(.92) brightness(.91) sepia(.12)}
+#kitchen .close{position:absolute;top:12px;right:14px;float:none}
+#kitchen .recipes{list-style:none;padding:0;margin:0 0 15px}
+#kitchen li{padding:10px 0;border-top:1px solid #d5c4a0;line-height:1.2}
+#kitchen li button{display:block;text-align:left;float:none;font:400 18px Georgia;color:#6d4639;width:100%;min-height:44px;padding:0}
+#kitchen li button:enabled:hover,#kitchen li button:enabled:focus-visible{color:#2b5e52;text-decoration:underline}
+#kitchen li button:disabled{opacity:.48;cursor:default}
+#kitchen li small{font-size:.8em;color:#625446}
+#pantry{font-size:14px} #cooking-note{font-style:italic;margin-bottom:0}
+#visit .close{position:absolute;top:12px;right:14px;float:none}
+#visit #offer{float:none;text-align:left;padding:0;min-height:44px;font:italic 18px Georgia;color:#2b5e52;text-decoration:underline;text-underline-offset:4px}
+#visit #offer:disabled{color:#7e7067;text-decoration:none;cursor:default}
+#memories{border-top:1px solid #dac6a5;margin-top:18px;padding-top:14px}
+#memories h3{font:italic 21px Georgia;margin:0 0 9px;color:#795646}
+.stage[data-area="lookout"][data-light="dawn"]{background:radial-gradient(ellipse at 20% 38%,#ffedbf 0,#f8d0ad 28%,transparent 67%),linear-gradient(#efbfa9,#f7e4c3 76%,#e3ecd6)}
+.stage[data-area="lookout"][data-light="late"]{background:radial-gradient(ellipse at 23% 43%,#f5ca9e 0,#e7b4a8 28%,transparent 67%),linear-gradient(#9386b0,#d5adb3 69%,#ead0b1)}
+.stage[data-area="lookout"][data-light="stars"]{background:radial-gradient(ellipse at 18% 37%,#e4d9c1 0%,#a7aec4 30%,transparent 75%),linear-gradient(#596e96,#909db6 68%,#d0c8bc)}
+.stage[data-area="lookout"][data-light="stars"] h1,.stage[data-area="lookout"][data-light="stars"] .caption{color:#fff2db;text-shadow:0 1px 6px #4b6180}
+#postcard{border-top:1px solid #dac6a5;margin-top:18px;padding-top:14px}
+#postcard h3{font:italic 21px Georgia;margin:0 0 9px;color:#795646}
+#postal-picture{display:block;width:100%;height:auto;border:5px solid #f8e9cb;box-shadow:0 1px 3px #92816a67}
+#postal-caption{font-size:14px;font-style:italic;margin:8px 0 0}
+#book .paper-link{float:none;display:block;min-height:44px;padding:0;text-align:left;font:400 15px Georgia;color:#2b5e52;text-decoration:underline;text-underline-offset:4px}
+#book .paper-link:disabled{opacity:.55}
+#book #save-tools{border-top:1px solid #dac6a5;margin-top:14px;padding-top:12px;font-size:14px}
+#save-tools summary{padding:7px 0;cursor:pointer;color:#66554a}
+#save-tools p{margin:8px 0 0;line-height:1.4}
+#pending-import{margin-top:10px;padding-top:10px;border-top:1px dashed #ad8e68}
+#save-status:not(:empty){color:#426560;font-style:italic}
+#book #save-status{font-size:14px;margin:8px 0 0;line-height:1.35}
+#book #save-status:empty{margin:0}
+.stage[data-area="cafe"]{background:radial-gradient(ellipse at 53% 47%,#f5e3c8 10%,#ead9bf 55%,transparent 72%),linear-gradient(#d5c3ae,#f3e4cf 72%,#e0c8ad)}
+.stage[data-area="cafe"][data-light="dusk"]{background:radial-gradient(ellipse at 53% 46%,#e8c8af 3%,#c7aeb2 58%,transparent 78%),linear-gradient(#a894a9,#dbb6a4 72%,#c29a8f)}
+.stage[data-area="cafe"] .caption{color:#624739}
+#order .close{position:absolute;top:12px;right:14px;float:none}
+#order .recipes{list-style:none;padding:0;margin:12px 0}
+#order .recipes li{padding:9px 0;border-top:1px solid #d5c4a0}
+#order .recipes li button{display:block;float:none;text-align:left;min-height:44px;width:100%;padding:0;font:400 17px Georgia;color:#6d4639}
+#order .recipes li button:enabled:hover,#order .recipes li button:enabled:focus-visible{text-decoration:underline;color:#2b5e52}
+#order .recipes li button:disabled{color:#8e7a6b;cursor:default}
+#order .recipes li small{font-size:13px;color:#605042}
+#order-status{color:#426560;font-style:italic;margin-bottom:0}
+#cafe-notes{border-top:1px solid #dac6a5;margin-top:18px;padding-top:14px}
+#cafe-notes h3{font:italic 21px Georgia;margin:0 0 9px;color:#795646}
+#cafe-pages{padding-left:21px;margin:0;line-height:1.55}
+.stage[data-area="terrace"]{background:radial-gradient(ellipse at 50% 35%,#f6e4cf 0,#eed7d0 32%,transparent 65%),linear-gradient(#d5bbc8,#efe4d6 68%,#e6ecd8)}
+#florist .close{position:absolute;top:12px;right:14px;float:none}
+#florist .paper-link{float:none;text-align:left;padding:0;min-height:44px;font:italic 17px Georgia;color:#2b5e52;text-decoration:underline;text-underline-offset:4px}
+#florist .paper-link:disabled{color:#7e7067;text-decoration:none;cursor:default}
+#florist-status{color:#426560;font-style:italic;margin-bottom:0}
+#flower-notes{border-top:1px solid #dac6a5;margin-top:18px;padding-top:14px}
+#flower-notes h3{font:italic 21px Georgia;margin:0 0 9px;color:#795646}
+#flower-pages{padding-left:21px;margin:0;line-height:1.55}
+#trail,#daily-post{border-top:1px solid #dfc8a4;padding:7px 0}
+#trail summary,#daily-post summary{cursor:pointer;font-size:15px;color:#655043;padding:4px 0}
+#trail p,#daily-post p{margin:7px 0 4px;font-size:14px;line-height:1.5}
+#chapter-note{border-top:1px solid #dac6a5;margin-top:12px;padding-top:14px}
+#chapter-note h3{font:italic 22px Georgia;margin:0 0 7px;color:#795646}
+#chapter-note p{margin:0 0 8px}
+#book > form{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;height:0;pointer-events:none}
+#book > form > button{float:none;flex-shrink:0;pointer-events:auto;background:#fff7e4;border-radius:50%;align-self:start}
+</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v12"></head>
+<body><main class="stage" aria-label="Jardín de Cinnamoroll">
+<canvas id="world"></canvas><h1 id="area-title">El diario<br><i>de las nubes</i></h1>
+<div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span>✧</span></button>
+<div class="caption"><p id="say" aria-live="polite">¿Me ayudas a regar las flores?</p><small id="hint">Toca el camino para pasear</small></div>
+</main><dialog id="book" aria-labelledby="booktitle"><form method="dialog"><button aria-label="Cerrar diario">×</button></form><p class="date">Una tarde en el jardín</p><h2 id="booktitle">Querido diario,</h2><p id="progress"></p>
+<details id="trail"><summary>Una pista para el paseo</summary><p id="trail-line"></p></details>
+<details id="daily-post"><summary>Una idea para hoy</summary><p id="daily-line"></p></details>
+<section id="chapter-note" hidden><h3>La primera tarde</h3><p id="chapter-line"></p><button type="button" class="paper-link" id="open-envelope">Abrir el sobre de la primera tarde</button></section><section id="letter" hidden><p>Un recuerdo del jardín:</p><p>Hoy las nubes han pasado despacio sobre las flores.</p></section><section id="memories" hidden><h3>Tarde compartida</h3><p>Milk vino por el puente. Nos sentamos a mirar las nubes hasta que el farol se encendió.</p></section><section id="postcard" hidden><h3>Postal del mirador</h3><img id="postal-picture" alt="Tu postal del mirador" /><p id="postal-caption"></p><button type="button" class="paper-link" id="download-postal">Descargar postal (PNG)</button></section>
+<section id="cafe-notes" hidden><h3>Meriendas del café</h3><ul id="cafe-pages"></ul></section>
+<section id="flower-notes" hidden><h3>Ramos de la terraza</h3><ul id="flower-pages"></ul></section>
+<details id="save-tools"><summary>Guardar o trasladar la partida</summary>
+<p>El archivo se queda contigo. Puedes abrirlo desde otra versión compatible.</p>
+<button class="paper-link" type="button" id="export-save">Descargar partida</button>
+<button class="paper-link" type="button" id="pick-save">Elegir archivo de partida</button>
+<input hidden type="file" id="save-file" accept=".json,application/json">
+<div id="pending-import" hidden>
+<p id="import-summary"></p>
+<button class="paper-link" type="button" id="apply-save">Reemplazar esta partida</button>
+<button class="paper-link" type="button" id="cancel-save">Cancelar importación</button>
+</div>
+</details><p id="save-status" role="status" aria-live="polite"></p></dialog>
+<dialog id="kitchen" aria-labelledby="cookname">
+<form method="dialog"><button class="close" aria-label="Cerrar recetario">×</button></form>
+<p class="date">La cocina de la casita</p><h2 id="cookname">Algo calentito</h2>
+<p id="pantry"></p><ol id="recipes" class="recipes"></ol><p id="cooking-note" aria-live="polite"></p>
+</dialog>
+<dialog id="visit" aria-labelledby="guestname">
+<form method="dialog"><button class="close" aria-label="Cerrar visita">×</button></form>
+<p class="date">Una visita al jardín</p><h2 id="guestname">Milk</h2>
+<p id="guest-line"></p>
+<button type="button" id="offer">Compartir una porción de tarta</button>
+</dialog>
+<dialog id="order" aria-labelledby="order-title">
+<form method="dialog"><button class="close" aria-label="Cerrar carta del café">×</button></form>
+<p class="date">La mesa junto a la ventana</p><h2 id="order-title">¿Merendamos?</h2>
+<p id="order-line"></p><ul id="order-list" class="recipes"></ul>
+<p id="order-status" role="status" aria-live="polite"></p>
+</dialog>
+<dialog id="florist" aria-labelledby="florist-title">
+<form method="dialog"><button class="close" aria-label="Cerrar visita de Mocha">×</button></form>
+<p class="date">El banco de las flores</p><h2 id="florist-title">Mocha</h2>
+<p id="florist-line"></p>
+<button type="button" class="paper-link" id="place-bouquet">Llevar este ramo al café</button>
+<p id="florist-status" role="status" aria-live="polite"></p>
+</dialog>
+<script>'use strict';
+const $=s=>document.querySelector(s), canvas=$('#world'), gl=canvas.getContext('webgl',{alpha:true,antialias:true});
+const V='attribute vec3 a,n;uniform vec3 p,s,c;uniform vec2 r,view;uniform float ang,roll,toon;varying vec3 color;varying float edge;void main(){float co=cos(ang),si=sin(ang);vec3 v=a*s;float cr=cos(roll),sr=sin(roll);v=vec3(cr*v.x-sr*v.y,sr*v.x+cr*v.y,v.z);v=vec3(co*v.x+si*v.z,v.y,-si*v.x+co*v.z)+p;vec3 nn=normalize(n/s);nn=vec3(cr*nn.x-sr*nn.y,sr*nn.x+cr*nn.y,nn.z);nn=vec3(co*nn.x+si*nn.z,nn.y,-si*nn.x+co*nn.z);float l=.79+.21*max(0.,dot(nn,normalize(vec3(-.58,1.,.70))));float sweet=clamp(dot(nn,normalize(vec3(-.45,.87,.72))),0.,1.);vec3 cream=c*mix(vec3(.91,.88,.85),vec3(1.),smoothstep(.08,.52,sweet));color=mix(c*l,cream,toon);edge=toon*(1.-smoothstep(.04,.18,dot(nn,normalize(vec3(0.,.59,.81)))));gl_Position=vec4(v.x*view.x,(v.y*.81-v.z*.59- r.x)*view.y,-(v.y*.59+v.z*.81)*.045,1.);}';
+const F='precision mediump float;varying vec3 color;varying float edge;void main(){gl_FragColor=vec4(mix(color,vec3(.72,.57,.44),edge*.30),1.);}';
+let draw=()=>{}, viewX,viewY,cy=.4;
+function gpu(){
+ const sh=(type,src)=>{const a=gl.createShader(type);gl.shaderSource(a,src);gl.compileShader(a);if(!gl.getShaderParameter(a,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(a));return a};
+ const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,V));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,F));gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));gl.useProgram(p);
+ const a=gl.getAttribLocation(p,'a'),n=gl.getAttribLocation(p,'n'), u=Object.fromEntries(['p','s','c','r','view','ang','roll','toon'].map(k=>[k,gl.getUniformLocation(p,k)]));
+ gl.enableVertexAttribArray(a);gl.enableVertexAttribArray(n);gl.enable(gl.DEPTH_TEST);
+ const buff=v=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(v),gl.STATIC_DRAW);return [b,v.length/6]};
+ const data=[], point=(y,x)=>[Math.sin(y)*Math.cos(x),Math.cos(y),Math.sin(y)*Math.sin(x)];
+ for(let i=0;i<13;i++)for(let j=0;j<24;j++){let f=(a,b)=>point(Math.PI*a/13,Math.PI*2*b/24);for(const v of [f(i,j),f(i+1,j),f(i,j+1),f(i,j+1),f(i+1,j),f(i+1,j+1)])data.push(...v,...v);}
+ const boxes=[];
+ for(let t=0;t<3;t++)for(const d of [-1,1]){const n=[0,0,0];n[t]=d;for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[-1,1],[1,-1],[1,1]]){const q=[0,0,0];q[t]=d;q[(t+1)%3]=a;q[(t+2)%3]=b;boxes.push(...q,...n);}}
+ const roof=[];
+ const face=(a,b,c)=>{const x=b.map((v,i)=>v-a[i]),y=c.map((v,i)=>v-a[i]);const n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],m=Math.hypot(...n);for(const p of [a,b,c])roof.push(...p,...n.map(v=>v/m));};
+ const A=[-1,-1,1],B=[1,-1,1],C=[0,1,1],D=[-1,-1,-1],E=[1,-1,-1],R=[0,1,-1];
+ face(A,B,C);face(E,D,R);face(C,D,A);face(C,R,D);face(B,E,R);face(B,R,C);
+ // One continuous smooth mesh per ear, not separate capsules.
+ const ear=(side)=>{
+   const mesh=[], div=26, around=20;
+   function point(q,a){
+     const sw=Math.sin(Math.PI*q), profile=Math.pow(Math.max(0,sw),.42);
+     const centerY=.014*Math.sin(q*Math.PI*2)-.143*Math.pow(q,.72)+.032*Math.pow(q,4);
+     const x=side*(q*1.14), y=centerY+(.008+.203*profile*(.71+.55*q))*Math.cos(a);
+     const z=.04-.038*q+(.008+.114*profile)*Math.sin(a);
+     return [x,y,z];
+   }
+   const sample=(q,u)=>{const a=u*Math.PI*2,v=point(q,a), p=point(Math.min(1,q+.001),a), b=point(q,a+.001);
+     const q0=point(Math.max(0,q-.001),a);
+     const d=p.map((x,i)=>x-q0[i]), e=b.map((x,i)=>x-v[i]);
+     const n=[e[1]*d[2]-e[2]*d[1],e[2]*d[0]-e[0]*d[2],e[0]*d[1]-e[1]*d[0]];
+     const l=Math.hypot(...n)||1;return [...v,...n.map(x=>x/l*side)];
+   };
+   for(let i=0;i<div;i++)for(let j=0;j<around;j++){
+     const q=i/div, q2=(i+1)/div,a=j/around,b=(j+1)/around;
+     mesh.push(...sample(q,a),...sample(q2,a),...sample(q,b),...sample(q,b),...sample(q2,a),...sample(q2,b));
+   }
+   return buff(mesh);
+ };
+ const shapes=[buff(data),buff(boxes),buff(roof),ear(-1),ear(1)],colors={};
+ gl.uniform2f(u.r,cy,0);
+ draw=(x,y,z,w,h,l,hex,box=false,angle=0,roll=0,toon=0)=>{const [b,len]=shapes[+box];gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,0);gl.vertexAttribPointer(n,3,gl.FLOAT,false,24,12);gl.uniform3f(u.p,x,y,z);gl.uniform3f(u.s,w,h,l);gl.uniform3fv(u.c,colors[hex]??=(hex.match(/../g).map(x=>parseInt(x,16)/255)));gl.uniform1f(u.ang,angle);gl.uniform1f(u.roll,roll);gl.uniform1f(u.toon,toon);gl.drawArrays(gl.TRIANGLES,0,len);};
+ return (x,y)=>gl.uniform2f(u.view,x,y);
+}
+let setView;
+try{if(gl)setView=gpu();}catch(e){console.error(e);}
+const name='cloud-diary-1', flowers=[{x:-2.25,z:1.25,c:'f5a4bc',name:'Rosa'},{x:2.25,z:.65,c:'ffe18f',name:'Miel'},{x:1.75,z:-1.55,c:'c4b2f8',name:'Lavanda'}];
+let planted=0;try{planted=(Number(localStorage.getItem(name))|0)&7;}catch{}
+const table={x:-1.34,z:.25},stage=$('.stage');
+const ingredients=[{name:'limón',plural:'limones',x:-2.5,z:-.62,color:'ffe893'},{name:'menta',plural:'mentas',x:.18,z:.55,color:'9ed4a2'},{name:'frutos rojos',plural:'frutos rojos',x:2.34,z:-.94,color:'e285a1'}];
+const recipes=[
+ {key:'tea',name:'Té de limón y menta',use:[1,1,0],text:'El farol del porche ya está listo.'},
+ {key:'tart',name:'Tarta de frutos rojos',use:[1,0,1],need:'tea',text:'Ahora hay una tarta en la mesa del jardín.'},
+ {key:'jam',name:'Mermelada de frutos rojos',use:[0,1,1],need:'tart',text:'La repisa del porche ya tiene su primer tarro.'}
+];
+const PANTRY='cloud-diary-pantry-5';let supplies={bag:[0,0,0],made:{},gathered:0,evening:false,portions:0,visited:false};
+try{
+ const o=JSON.parse(localStorage.getItem(PANTRY));
+ if(o&&Array.isArray(o.bag)&&o.bag.length===3){
+   supplies={bag:o.bag.map(x=>Math.max(0,Math.min(12,Number(x)|0))),made:Object.fromEntries(recipes.map(r=>[r.key,!!o.made?.[r.key]])),gathered:(Number(o.gathered)|0)&7,evening:!!o.evening,portions:o.portions===undefined?(o.made?.tart?1:0):Math.min(8,Math.max(0,Number(o.portions)|0)),visited:!!o.visited};
+ }
+}catch{}
+function saveSupplies(){savePortable();}
+const POST='cloud-diary-postcard-7';
+const skies=[
+ {key:'dawn',name:'Amanecer',sky:'#edb8a0',horizon:'#fae8b9',deep:'#a7bfb0',glow:'#fff1c5',cloud:'fff3de'},
+ {key:'late',name:'Hora dorada',sky:'#a396c3',horizon:'#f5c4ab',deep:'#9eaba7',glow:'#f8b782',cloud:'fce9d6'},
+ {key:'stars',name:'Noche estrellada',sky:'#637aa2',horizon:'#a3aebf',deep:'#7c9b9a',glow:'#fff3d4',cloud:'dce6ed'},
+];
+const kites=[{name:'Coral',color:'d98482'},{name:'Lavanda',color:'ae9bd0'},{name:'Menta',color:'83b6a2'}];
+function validIndex(n){return Number.isInteger(n)&&n>=0&&n<3?n:0;}
+let composition={sky:0,kite:0,saved:null};
+try{
+ const q=JSON.parse(localStorage.getItem(POST));
+ if(q&&typeof q==='object'){
+   composition={sky:validIndex(q.sky),kite:validIndex(q.kite),saved:q.saved?{sky:validIndex(q.saved.sky),kite:validIndex(q.saved.kite)}:null};
+ }
+}catch{}
+function storePostcard(){savePortable();}
+function framePostcard(){
+ const section=$('#postcard'), photo=$('#postal-picture'), label=$('#postal-caption');
+ section.hidden=!composition.saved;
+ if(!composition.saved)return;
+ const {sky:si,kite:ki}=composition.saved,{name,sky,horizon,deep,glow}=skies[si], k=kites[ki];
+ label.textContent=name+' · Cometa '+k.name.toLowerCase();
+ const shapes=si===2?
+  '<path d="M245 33h2v5h4v2h-4v5h-2v-5h-4v-2h4zM153 61h2v4h4v2h-4v4h-2v-4h-4v-2h4z" fill="#fff0c5"/><circle cx="210" cy="25" r="1.6" fill="#fff5d5"/><circle cx="105" cy="33" r="1.5" fill="#fff5d5"/>':'';
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" width="360" height="210" viewBox="0 0 360 210"><defs><linearGradient id="sky" x2="0" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="'+sky+'"/><stop offset="1" stop-color="'+horizon+'"/></linearGradient></defs><path d="M0 0h360v210H0z" fill="url(#sky)"/><circle cx="75" cy="80" r="31" fill="'+glow+'"/>'+shapes+'<path d="M0 161Q60 95 131 154Q174 108 225 153Q290 95 360 151V210H0Z" fill="'+deep+'"/><path d="M0 178Q108 150 173 179Q264 146 360 180V210H0Z" fill="#789f8e"/><path d="M0 191Q84 174 152 193Q218 175 360 196V210H0Z" fill="#99b49b"/><g fill="#fff2dc" opacity=".82"><ellipse cx="145" cy="95" rx="28" ry="8"/><ellipse cx="127" cy="92" rx="17" ry="9"/><ellipse cx="169" cy="96" rx="16" ry="7"/></g><path d="M284 77C271 113 306 119 280 147S255 164 269 183" stroke="#f9ebce" stroke-width="1.8" fill="none"/><path d="M284 53l18 22-18 26-18-26z" fill="#'+k.color+'" stroke="#f8ecd2" stroke-width="1.4"/><path d="M266 75h36m-18-22v48" fill="none" stroke="#f8ecd2" stroke-width="1.1"/></svg>';
+ photo.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+}
+const fabrics=[
+ {name:'lino de miel',base:'edce99',trim:'b38b63',say:'Ese mantel me recuerda a una galleta recién hecha.'},
+ {name:'cuadros de fresa',base:'e8a3a1',trim:'b97277',say:'¡Los cuadritos parecen trocitos de fresa!'},
+ {name:'lino de menta',base:'a7c9ae',trim:'77a893',say:'Ese mantel huele a jardín. Bueno… quizá es el té.'}
+];
+let cafe={cloth:0}, service={tea:0,shared:0,last:0}, area='garden',extra=[],ticketClosed=false;
+const bouquetChoices=[
+ {name:'rosa',label:'Rosa al centro',x:-2.54,z:-.38,color:'eea3b7',petal:'f4c3ca',note:'Una rosa para la mesa junto a la ventana.',reply:'Mocha: la rosa hace que parezca una mesa de fiesta.'},
+ {name:'flor de miel',label:'Flor de miel al centro',x:-.73,z:-1.34,color:'efd18a',petal:'fff0b5',note:'Una flor de miel, incluso en una tarde sin sol.',reply:'Mocha: parece que has metido un rayito de sol en el jarrón.'},
+ {name:'lavanda',label:'Lavanda al centro',x:1.23,z:-1.32,color:'b2a2d3',petal:'cabbe8',note:'Lavanda cuando la casa se queda en silencio.',reply:'Mocha: esta sabe quedarse en silencio. Me gusta esa.'}
+];
+let floral={selected:-1,placed:-1,known:0},chapter={done:false};
+const dailyIdeas=[
+ 'Busca un sitio del mirador donde queden bien las nubes y prueba una cometa de otro color.',
+ 'Prepara té y mira cómo se ve la casita con el farol encendido.',
+ 'Lleva una flor distinta a la terraza de Mocha y escucha qué le recuerda.',
+ 'Haz una postal de día si la última era de noche, o una de noche si era de día.',
+ 'Vuelve al huerto a por frutos rojos y, si te apetece, comparte un trozo de tarta con Milk.',
+ 'Prueba en el café un mantel que todavía no hayas puesto.',
+ 'Deja las recetas por un rato, pasea por el jardín y abre una de tus páginas favoritas.'
+];
+function dailyIdea(d=new Date()){
+ const localDay=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+ const n=dailyIdeas.length,first=((localDay%n)+n)%n;
+ const allowed=[!!composition.saved,supplies.made.tea,planted>0,!!composition.saved,true,true,true];
+ for(let k=0;k<n;k++){const i=(first+k)%n;if(allowed[i])return dailyIdeas[i];}
+ return dailyIdeas[6];
+}
+function chapterReady(){return planted===7&&supplies.visited&&!!composition.saved&&floral.placed>=0;}
+function trailHint(){
+ if(chapter.done)return 'Ya tienes un recuerdo de esta primera tarde. Puedes volver a cualquier rincón sin empezar de nuevo.';
+ if(planted!==7)return 'Riega las tres flores del jardín. El diario guarda un recuerdo del jardín y puedes usar esas flores con Mocha.';
+ if(!supplies.made.tea)return 'Cruza al huerto por la derecha. Recoge limón y menta y prueba el té en el hornillo de la casita.';
+ if(!supplies.visited){
+  if(!supplies.portions)return 'Recoge también frutos rojos y prepara una tarta. Luego busca a Milk en el jardín.';
+  return 'Hay tarta lista. Puedes compartir una porción con Milk en el jardín.';
+ }
+ if(!composition.saved)return 'Milk ha abierto el paso de la izquierda. Guarda una postal en el caballete del mirador.';
+ if(floral.placed<0)return 'Al fondo del huerto está la terraza. Prueba un ramo y pídele a Mocha que lo lleve al café.';
+ return 'La postal, el ramo y la merienda ya están en el diario. Queda un sobre para cerrar la tarde.';
+}
+function syncChapter(){
+ $('#trail-line').textContent=trailHint();
+ $('#daily-line').textContent=dailyIdea();
+ const panel=$('#chapter-note'),open=$('#open-envelope');
+ panel.hidden=!(chapterReady()||chapter.done);
+ open.hidden=chapter.done;
+ $('#chapter-line').textContent=chapter.done?'La postal queda junto al ramo. Puedes volver al jardín cuando quieras.':'Hay un sobre entre las últimas páginas. La aventura no acaba al abrirlo: solo termina esta primera tarde.';
+}
+$('#open-envelope').onclick=()=>{
+ if(!$('#book').open||chapter.done||!chapterReady())return;
+ chapter.done=true;savePortable();syncChapter();say('La primera tarde se ha quedado en el diario.');
+};
+
+const floristOpen=()=>$('#florist').open;
+function refreshFlowerNotes(){
+ const section=$('#flower-notes'),list=$('#flower-pages');section.hidden=!floral.known;list.replaceChildren();
+ bouquetChoices.forEach((choice,i)=>{
+  if(floral.known&(1<<i)){const row=document.createElement('li');row.textContent=choice.note;list.append(row);}
+ });
+}
+function pickFlower(i){
+ if(area!=='terrace'||!(planted&(1<<i)))return;
+ floral.selected=i;savePortable();say(bouquetChoices[i].label+'. Aún estás probando el ramo.');
+}
+function askMocha(){
+ const choice=bouquetChoices[floral.selected];
+ $('#florist-line').textContent=choice?choice.reply:'Puedes probar una flor en el centro. Si está cerrada, primero riégala en tu jardín.';
+ $('#florist-status').textContent='';
+ const button=$('#place-bouquet');button.disabled=!choice;button.hidden=!choice;
+ if(!floristOpen())$('#florist').showModal();
+}
+$('#place-bouquet').onclick=()=>{
+ const i=floral.selected,selected=bouquetChoices[i];
+ if(area!=='terrace'||!floristOpen()||!selected||!(planted&(1<<i)))return;
+ floral.placed=i;floral.known|=1<<i;savePortable();refreshFlowerNotes();
+ $('#place-bouquet').disabled=true;
+ $('#florist-status').textContent='Ya está en la mesa del café. El diario guarda este ramo.';
+ say('Mocha ha dejado un ramo para el café.');
+};
+const servings=[
+ {bit:1, name:'té de limón y menta', count:()=>service.tea, spend:()=>service.tea--,
+  reply:'Milk sopló el té hasta que la nube de vapor se deshizo.',
+  stamp:'Dos tazas en la ventana'},
+ {bit:2, name:'tarta de frutos rojos', count:()=>supplies.portions, spend:()=>supplies.portions--,
+  reply:'Milk dejó la última fresa para ti. Estaba debajo de la servilleta.',
+  stamp:'La última fresa'}
+];
+function showServiceNotes(){
+ const pane=$('#cafe-notes'), list=$('#cafe-pages');
+ pane.hidden=!service.shared;
+ list.replaceChildren();
+ for(const s of servings)if(service.shared&s.bit){
+  const li=document.createElement('li');li.textContent=s.stamp;list.append(li);
+ }
+}
+function orderMenu(){
+ $('#order-line').textContent='Milk: '+fabrics[cafe.cloth].say+' ¿Me preparas algo?';
+ $('#order-status').textContent='';ticketClosed=false;orderButtons();
+ if(!$('#order').open)$('#order').showModal();
+}
+function orderButtons(){
+ const list=$('#order-list');list.replaceChildren();
+ for(const s of servings){
+  const li=document.createElement('li'),b=document.createElement('button'),info=document.createElement('small');
+  b.type='button';b.textContent='Servir '+s.name;
+  const count=s.count();
+  b.disabled=ticketClosed||count<1;
+  info.textContent=ticketClosed?'':(count?count+' '+(count===1?'ración lista':'raciones listas'):'No queda. Puedes prepararla en el hornillo.');
+  b.addEventListener('click',()=>serve(s));li.append(b,info);list.append(li);
+ }
+}
+function serve(s){
+ if(area!=='cafe'||!supplies.visited||!$('#order').open||ticketClosed||s.count()<1)return;
+ ticketClosed=true;s.spend();service.shared|=s.bit;service.last=s.bit;savePortable();
+ orderButtons();showServiceNotes();$('#order-status').textContent=s.reply+' Cierra la carta para seguir.';say(s.reply);
+}
+
+const milk={x:supplies.visited?.75:1.25,z:supplies.visited?.22:2.20};
+let milkWalk=0;
+const guestBusy=()=>$('#visit').open;
+function refreshGuest(){
+ $('#guest-line').textContent=supplies.visited?'Me quedo un ratito. Desde aquí se ven pasar las nubes de dos en dos.':supplies.portions>0?'¡Huele a frutos rojos! ¿Tomamos un trocito juntos?':'He venido siguiendo las nubes. Si haces tarta de frutos rojos, puedo quedarme a merendar.';
+ const b=$('#offer');b.hidden=supplies.visited;b.disabled=supplies.portions<1;
+ $('#memories').hidden=!supplies.visited;
+}
+const PORTABLE='cloud-diary-portable-12', LEGACY_PORTABLES=['cloud-diary-portable-11','cloud-diary-portable-10','cloud-diary-portable-9','cloud-diary-portable-8'], FORMAT='el-diario-de-las-nubes';
+function saveSnapshot(){
+ return {format:FORMAT,version:5,flowers:planted,cafe:{cloth:cafe.cloth},service:{...service},floral:{...floral},chapter:{done:chapter.done},pantry:{bag:[...supplies.bag],
+  made:{tea:!!supplies.made.tea,tart:!!supplies.made.tart,jam:!!supplies.made.jam},
+  gathered:supplies.gathered,evening:supplies.evening,portions:supplies.portions,visited:supplies.visited},
+  postcard:{sky:composition.sky,kite:composition.kite,saved:composition.saved?{...composition.saved}:null}};
+}
+function validateSave(o){
+ const exact=(v,keys)=>v!==null&&typeof v==='object'&&!Array.isArray(v)&&Object.keys(v).length===keys.length&&keys.every(k=>Object.prototype.hasOwnProperty.call(v,k));
+ const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+ const look=v=>exact(v,['sky','kite'])&&integer(v.sky,0,2)&&integer(v.kite,0,2);
+ const v=o?.version,base=['format','version','flowers','pantry','postcard'];
+ if(![1,2,3,4,5].includes(v)||!exact(o,v===5?[...base,'cafe','service','floral','chapter']:v===4?[...base,'cafe','service','floral']:v===3?[...base,'cafe','service']:v===2?[...base,'cafe']:base)||o.format!==FORMAT||!integer(o.flowers,0,7))return null;
+ if(v>=2&&(!exact(o.cafe,['cloth'])||!integer(o.cafe.cloth,0,2)))return null;
+ const p=o.pantry,c=o.postcard;
+ if(!exact(p,['bag','made','gathered','evening','portions','visited'])||!Array.isArray(p.bag)||p.bag.length!==3||!p.bag.every(n=>integer(n,0,12))
+   ||!exact(p.made,['tea','tart','jam'])||!Object.values(p.made).every(v=>typeof v==='boolean')
+   ||!integer(p.gathered,0,7)||!integer(p.portions,0,8)||typeof p.visited!=='boolean'||typeof p.evening!=='boolean'
+   ||(p.made.tart&&!p.made.tea)||(p.made.jam&&!p.made.tart)||(p.evening&&!p.made.tea)
+   ||((p.visited||p.portions>0)&&!p.made.tart))return null;
+ if(!exact(c,['sky','kite','saved'])||!integer(c.sky,0,2)||!integer(c.kite,0,2)||(c.saved!==null&&(!look(c.saved)||!p.visited)))return null;
+ if(v>=3){
+  const s=o.service;
+  if(!exact(s,['tea','shared','last'])||!integer(s.tea,0,8)||!integer(s.shared,0,3)||!integer(s.last,0,2)
+  ||(s.last!==0&&!(s.shared&s.last))||((s.shared||s.last)&&!p.visited)||(s.tea&&!p.made.tea))return null;
+ }
+ if(v>=4){
+  const f=o.floral;
+  if(!exact(f,['selected','placed','known'])||!integer(f.selected,-1,2)||!integer(f.placed,-1,2)||!integer(f.known,0,7)
+    ||(f.known&~o.flowers)||(f.selected>=0&&!(o.flowers&(1<<f.selected)))
+    ||(f.placed>=0&&!(f.known&(1<<f.placed))))return null;
+ }
+ if(v===5&&(!exact(o.chapter,['done'])||typeof o.chapter.done!=='boolean'
+   ||(o.chapter.done&&(o.flowers!==7||!p.visited||!c.saved||o.floral.placed<0))))return null;
+ return {format:FORMAT,version:5,flowers:o.flowers,cafe:{cloth:v>=2?o.cafe.cloth:0},
+  chapter:{done:v===5?o.chapter.done:false},
+  floral:v>=4?{selected:o.floral.selected,placed:o.floral.placed,known:o.floral.known}:{selected:-1,placed:-1,known:0},
+  service:v>=3?{tea:o.service.tea,shared:o.service.shared,last:o.service.last}:{tea:p.made.tea?1:0,shared:0,last:0},pantry:{bag:[...p.bag],made:{tea:p.made.tea,tart:p.made.tart,jam:p.made.jam},gathered:p.gathered,evening:p.evening,portions:p.portions,visited:p.visited},
+  postcard:{sky:c.sky,kite:c.kite,saved:c.saved?{sky:c.saved.sky,kite:c.saved.kite}:null}};
+}
+function useSnapshot(clean){
+ planted=clean.flowers;
+ supplies=clean.pantry;
+ composition=clean.postcard;
+ cafe=clean.cafe;
+ service=clean.service;
+ floral=clean.floral;
+ chapter=clean.chapter;
+ milk.x=supplies.visited?.75:1.25;milk.z=supplies.visited?.22:2.20;milkWalk=0;
+}
+function readCopy(key){try{return validateSave(JSON.parse(localStorage.getItem(key)));}catch{return null;}}
+const initial=readCopy(PORTABLE)||LEGACY_PORTABLES.map(readCopy).find(Boolean);
+if(initial)useSnapshot(initial);
+function savePortable(){try{localStorage.setItem(PORTABLE,JSON.stringify(saveSnapshot()));}catch{}}
+function downloadFile(blob,filename){
+ const url=URL.createObjectURL(blob),a=document.createElement('a');
+ a.href=url;a.download=filename;a.hidden=true;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+const status=s=>{$('#save-status').textContent=s;};
+let staged=null,fileIntent=0;
+function clearImport(){staged=null;fileIntent++;$('#pending-import').hidden=true;$('#save-file').value='';}
+$('#export-save').onclick=()=>{
+ downloadFile(new Blob([JSON.stringify(saveSnapshot(),null,2)],{type:'application/json'}),'Diario_de_las_nubes_partida.json');
+ status('Copia de la partida preparada.');
+};
+$('#pick-save').onclick=()=>{clearImport();status('');$('#save-file').click();};
+$('#save-file').onchange=async()=>{
+ const file=$('#save-file').files?.[0];
+ if(!file)return;
+ const run=++fileIntent;staged=null;$('#pending-import').hidden=true;status('Leyendo el archivo…');
+ if(file.size===0||file.size>16384){status('Ese archivo está vacío o no tiene el tamaño de una partida.');return;}
+ let clean=null;
+ try{let raw=await file.text();if(raw.charCodeAt(0)===0xfeff)raw=raw.slice(1);clean=validateSave(JSON.parse(raw));}catch{}
+ if(run!==fileIntent||!$('#book').open)return;
+ if(!clean){status('Archivo incompatible o dañado. No se ha cambiado tu partida.');return;}
+ staged=clean;$('#pending-import').hidden=false;
+ const petals=[1,2,4].filter(b=>clean.flowers&b).length;
+ $('#import-summary').textContent='La copia contiene '+petals+' de 3 flores'+(clean.pantry.visited?', la visita de Milk':'')+(clean.postcard.saved?' y una postal':'')+'. Si continúas, reemplazará la partida abierta aquí.';
+ status('');
+};
+$('#cancel-save').onclick=()=>{clearImport();status('Importación cancelada. Tu partida sigue igual.');};
+$('#apply-save').onclick=()=>{
+ if(!staged||!$('#book').open)return;
+ const clean=staged;
+ try{localStorage.setItem(PORTABLE,JSON.stringify(clean));}
+ catch{status('Este navegador no dejó guardar la copia. No se ha cambiado tu partida.');return;}
+ useSnapshot(clean);clearImport();sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();refreshExtra();
+ status('Partida restaurada.');
+};
+$('#book').addEventListener('close',()=>{clearImport();status('');});
+$('#download-postal').onclick=async()=>{
+ const snap=composition.saved;
+ if(!snap)return;
+ const button=$('#download-postal');button.disabled=true;
+ try{
+   const i=$('#postal-picture');if(typeof i.decode==='function')await i.decode();
+   const paper=document.createElement('canvas');paper.width=1080;paper.height=750;const ctx=paper.getContext('2d');
+   ctx.fillStyle='#fff5df';ctx.fillRect(0,0,1080,750);ctx.drawImage(i,24,24,1032,602);
+   ctx.fillStyle='#604b43';ctx.font='italic 46px Georgia';ctx.fillText('Desde el mirador de las nubes',48,684);
+   ctx.font='24px Georgia';ctx.fillText(skies[snap.sky].name+' · Cometa '+kites[snap.kite].name.toLowerCase(),50,720);
+   const blob=await new Promise(resolve=>paper.toBlob(resolve,'image/png'));
+   if(!blob)throw Error('no image');
+   downloadFile(blob,'Postal_del_mirador.png');status('Postal preparada.');
+ }catch{status('No se pudo generar la imagen en este navegador.');}
+ finally{button.disabled=false;}
+};
+$('#offer').onclick=()=>{
+ if(area!=='garden'||!guestBusy()||supplies.visited||supplies.portions<1)return;
+ supplies.portions--;supplies.visited=true;milkWalk=1;
+ saveSupplies();refreshGuest();refreshExtra();
+ say('Milk guardó esta tarde en el diario.');
+};
+let water=0,waterAt=-1;
+let player={x:.10,z:2.16},target={...player},pending=-1,phase=0,previous=0,lastTalk='';
+const say=(s)=>{if(s!==lastTalk){$('#say').textContent=s;lastTalk=s;}};
+const buttons=flowers.map((f,i)=>{const b=document.createElement('button');b.type='button';b.className='hotspot';b.innerHTML='<span>✦</span>';b.addEventListener('click',()=>go(i));$('#spots').append(b);return b;});
+function sync(){const n=flowers.filter((_,i)=>planted&(1<<i)).length;$('#diary').classList.toggle('ready',n===3);$('#progress').textContent=n===3?'Las tres flores se han abierto. Dentro del diario había algo para ti.':n===0?'La tierra está seca. Hoy regaré la rosa, la flor de miel y la lavanda.':n===1?'Una flor se ha despertado. A las otras dos aún les queda sueño.':'Solo falta una flor por despertar.';$('#letter').hidden=n!==3;buttons.forEach((b,i)=>{const done=!!(planted&(1<<i));b.classList.toggle('done',done);b.setAttribute('aria-label',(done?'Visitar ':'Regar ')+flowers[i].name);});}
+function openKitchen(){
+ $('#cooking-note').textContent='';
+ refreshKitchen();
+ if(!$('#kitchen').open)$('#kitchen').showModal();
+}
+function refreshKitchen(){
+ $('#pantry').textContent=supplies.bag.map((n,i)=>n+' '+(n===1?ingredients[i].name:ingredients[i].plural)).join(' · ')+(supplies.portions?' · '+supplies.portions+' '+(supplies.portions===1?'porción de tarta':'porciones de tarta'):'');
+ const list=$('#recipes');list.replaceChildren();
+ for(const r of recipes){
+  const row=document.createElement('li'), b=document.createElement('button');
+  b.type='button';
+  const ready=!r.need||supplies.made[r.need];
+  b.textContent=(supplies.made[r.key]?'✓  ':'')+r.name;
+  b.disabled=!ready||r.use.some((n,i)=>supplies.bag[i]<n)||((r.key==='tart'&&supplies.portions>=8)||(r.key==='tea'&&service.tea>=8));
+  b.addEventListener('click',()=>cook(r));
+  row.append(b);
+  const txt=document.createElement('small');txt.textContent=ready?r.use.flatMap((n,i)=>n?[ingredients[i].name]:[]).join(' + '):'Prueba antes '+recipes.find(pre=>pre.key===r.need).name.toLowerCase()+'.';row.append(txt);
+  list.append(row);
+ }
+}
+function cook(r){
+ if(area!=='cafe'||!$('#kitchen').open||(!supplies.made[r.need]&&r.need)||r.use.some((n,i)=>supplies.bag[i]<n)||((r.key==='tart'&&supplies.portions>=8)||(r.key==='tea'&&service.tea>=8)))return;
+ supplies.bag=supplies.bag.map((n,i)=>n-r.use[i]);const first=!supplies.made[r.key];supplies.made[r.key]=true;if(r.key==='tart')supplies.portions=Math.min(supplies.portions+1,8);if(r.key==='tea')service.tea=Math.min(service.tea+1,8);
+ saveSupplies();refreshExtra();refreshKitchen();
+ $('#cooking-note').textContent=first?r.text:'Has vuelto a preparar '+r.name.toLowerCase()+'.';
+ say(first?r.text:'La cocina huele genial.');
+}
+function hotspot(action,x,y,z,label,glyph='✧'){
+ const b=document.createElement('button');b.type='button';b.className='hotspot';
+ b.setAttribute('aria-label',label);b.innerHTML='<span>'+glyph+'</span>';
+ b.addEventListener('click',()=>{pending=action;target={x:action==='milk'?milk.x-1.10:action==='cafe-talk'?x+1.50:action==='mocha'?x-1.87:x,z:(action==='milk'?milk.z:z)+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?1.09:.30)};$('#hint').hidden=true;});
+ $('#spots').append(b);extra.push({b,x,y,z,action});
+}
+function refreshExtra(){
+ for(const q of extra)q.b.remove();extra=[];
+ const orchard=area==='orchard', scenic=area==='lookout',inside=area==='cafe',terrace=area==='terrace';
+ buttons.forEach(b=>b.hidden=orchard||scenic||inside||terrace);$('#diary').hidden=orchard||scenic||inside||terrace;
+ if(terrace){
+  hotspot('orchard',-3.36,.59,1.71,'Volver al huerto','‹');
+  bouquetChoices.forEach((f,i)=>{
+   if(planted&(1<<i))hotspot('flower'+i,f.x,.77,f.z,'Probar '+f.name+' en el ramo','✦');
+  });
+  hotspot('mocha',2.50,.88,.21,'Hablar con Mocha','♪');
+ }else if(inside){
+  hotspot('garden',.05,.65,2.30,'Salir del café','‹');
+  hotspot('cook',2.42,1.03,-1.24,'Cocinar en el hornillo','✧');
+  hotspot('cloth',-2.46,.98,-.55,'Cambiar el mantel','◇');
+  if(supplies.visited)hotspot('cafe-talk',-.55,.79,-1.02,'Hablar con Milk en el café','♪');
+ }else if(scenic){
+  hotspot('garden',-3.46,.65,1.66,'Volver al jardín','‹');
+  hotspot('sky',-2.15,.90,-1.10,'Cambiar la luz del mirador','◌');
+  hotspot('kite',2.16,1.16,-.88,'Cambiar la cometa','◇');
+  hotspot('post',.16,.72,.31,'Guardar la postal en el diario','✦');
+ }else if(orchard){
+  hotspot('garden',-3.50,.69,1.65,'Volver al jardín','‹');
+  ingredients.forEach((f,i)=>{
+   if(!(supplies.gathered&(1<<i)))hotspot('pick'+i,f.x,1.0,f.z,'Recoger '+f.name,'✦');
+  });
+  if(supplies.gathered)hotspot('restock',3.15,.69,1.48,'Preparar la siguiente cosecha','↻');
+  hotspot('terrace',3.48,.70,-1.55,'Ir a la terraza de las flores','›');
+ }else{
+  hotspot('orchard',3.65,.75,1.64,'Ir al huerto','›');
+  hotspot('cafe',-1.05,.90,-1.34,'Entrar a la casita','✧');
+  hotspot('milk',milk.x,.63,milk.z,'Hablar con Milk','♪');
+  if(supplies.visited)hotspot('lookout',-3.42,.70,1.59,'Subir al mirador','‹');
+
+  if(supplies.made.tea)hotspot('lamp',.24,.83,-1.05,supplies.evening?'Apagar el farol':'Encender el farol','◌');
+ }
+ if(stage){stage.dataset.light=area==='lookout'?skies[composition.sky].key:(supplies.evening?'dusk':'day');stage.dataset.area=area;}
+ if(viewX&&viewY)placeExtra();
+}
+function placeExtra(){extra.forEach(q=>{const u=project(q.action==='milk'?milk.x:q.x,q.y,q.action==='milk'?milk.z:q.z);q.b.style.left=u[0]+'%';q.b.style.top=u[1]+'%';});}
+function arrive(a){
+ if(a==='cook'){if(area==='cafe')openKitchen();return;}
+ if(a==='mocha'){if(area==='terrace')askMocha();return;}
+ if(a.startsWith('flower')){pickFlower(Number(a.slice(6)));return;}
+
+ if(a==='cloth'){
+  if(area!=='cafe')return;
+  cafe.cloth=(cafe.cloth+1)%fabrics.length;savePortable();
+  say('En la mesa: '+fabrics[cafe.cloth].name+'.');return;
+ }
+ if(a==='cafe-talk'){
+  if(area==='cafe'&&supplies.visited){say('Milk: '+fabrics[cafe.cloth].say);orderMenu();}
+  return;
+ }
+
+ if(a==='lookout'&&!supplies.visited)return;
+ if(a==='sky'||a==='kite'||a==='post'){
+  if(area!=='lookout'||!supplies.visited)return;
+  if(a==='post'){composition.saved={sky:composition.sky,kite:composition.kite};framePostcard();say('La postal ya está en el diario. Puedes volver cuando te apetezca.');}
+  if(a==='sky'){composition.sky=(composition.sky+1)%skies.length;say(skies[composition.sky].name+'. El cielo tiene otro color.');}
+  if(a==='kite'){composition.kite=(composition.kite+1)%kites.length;say('Cometa '+kites[composition.kite].name.toLowerCase()+'.');}
+  storePostcard();refreshExtra();return;
+ }
+
+ if(a==='milk'){refreshGuest();if(!guestBusy())$('#visit').showModal();return;}
+ if(a==='lamp'){if(!supplies.made.tea)return;supplies.evening=!supplies.evening;saveSupplies();refreshExtra();say(supplies.evening?'El farol pinta el porche de miel.':'Otra vez entra el sol.');return;}
+ if(a.startsWith('pick')){
+  const i=Number(a.slice(4));
+  if(area!=='orchard'||supplies.gathered&(1<<i))return;
+  supplies.gathered|=1<<i;supplies.bag[i]=Math.min(12,supplies.bag[i]+2);saveSupplies();refreshExtra();say('A la cesta: '+ingredients[i].plural+'.');return;
+ }
+ if(a==='restock'){if(area!=='orchard')return;supplies.gathered=0;saveSupplies();refreshExtra();say('He preparado otra cesta para cuando te apetezca recoger.');return;}
+ const from=area;area=a;player=a==='orchard'&&from==='terrace'?{x:2.98,z:-1.10}:a==='cafe'?{x:.05,z:1.90}:a==='garden'&&from==='cafe'?{x:-1.05,z:-.75}:{x:a==='garden'?(from==='lookout'?-2.98:2.98):-2.98,z:1.62};target={...player};phase=0;
+ $('#area-title').innerHTML=a==='orchard'?'El huerto<br><i>de la colina</i>':a==='lookout'?'El mirador<br><i>de las nubes</i>':a==='cafe'?'La casita<br><i>del café</i>':a==='terrace'?'La terraza<br><i>de las flores</i>':'El diario<br><i>de las nubes</i>';
+ refreshExtra();say(a==='orchard'?'Si recogemos un poco, podremos preparar algo en la casita.':a==='lookout'?'Elige la luz y la cometa. El caballete guarda la postal.':a==='cafe'?'El hornillo está a la derecha; la mesa tiene manteles en el cajón.':a==='terrace'?'Mocha guarda un jarrón para las flores de tu jardín.':'La casita ya está cerca.');
+}
+function enter(i){if(!(planted&(1<<i))){water=1;waterAt=i;}const was=planted&(1<<i);planted|=1<<i;savePortable();sync();if(was)say('La flor de '+flowers[i].name.toLowerCase()+' sigue contenta.');else if(planted===7){say('¡Florecieron las tres! Mira la última página del diario.');}else say(['La rosa ya está despierta.','La flor de miel se ha estirado al sol.','La lavanda ya huele a primavera.'][i]);}
+function go(i){const f=flowers[i];pending=i;target={x:f.x,z:f.z+.40};$('#hint').hidden=true;}
+$('#diary').onclick=()=>{if(!setView){syncChapter();$('#book').showModal();return;}target={x:table.x,z:table.z+.60};pending=3;$('#hint').hidden=true;};
+function project(x,y,z){return [(x*viewX+1)*50,(1-(y*.81-z*.59-cy)*viewY)*50];}
+function resize(){const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*d);canvas.height=Math.round(h*d);const half=Math.max(w/h<1?4.74:4.82,3.43*w/h);viewX=1/half;viewY=(w/h/half)*Math.min(1.35,Math.max(1,h/w)); if(setView){gl.viewport(0,0,canvas.width,canvas.height);setView(viewX,viewY);} buttons.forEach((b,i)=>{const f=flowers[i],p=project(f.x,.53,f.z);b.style.left=p[0]+'%';b.style.top=p[1]+'%';});const p=project(table.x,.78,table.z);$('#diary').style.left=p[0]+'%';$('#diary').style.top=p[1]+'%';placeExtra();}
+function walk(x,z){
+ if(!setView||$('#book').open||$('#kitchen').open||guestBusy()||$('#order').open||floristOpen())return;
+ pending=-1;
+ if(area==='cafe'){x=Math.max(-3.62,Math.min(3.62,x));z=Math.min(2.36,z);}
+ z=Math.max(-1.24,z);
+ const clamp=Math.max(1,Math.hypot(x/4.16,z/2.69));
+ target={x:x/clamp,z:z/clamp};
+ $('#hint').hidden=true;
+}
+canvas.onpointerup=e=>{
+ const r=canvas.getBoundingClientRect();
+ const x=(2*(e.clientX-r.left)/r.width-1)/viewX;
+ const z=(.15*.81-cy-(1-2*(e.clientY-r.top)/r.height)/viewY)/.59;
+ if(Math.hypot(x/4.44,z/2.95)>1.06)return;
+ walk(x,z);
+};
+window.addEventListener('keydown',e=>{
+ const keys={ArrowUp:[0,-.64],ArrowDown:[0,.64],ArrowLeft:[-.64,0],ArrowRight:[.64,0],w:[0,-.64],s:[0,.64],a:[-.64,0],d:[.64,0]};
+ const v=keys[e.key];
+ if(!v||$('#book').open||$('#kitchen').open||guestBusy()||$('#order').open||floristOpen()||e.altKey||e.ctrlKey||e.metaKey)return;
+ e.preventDefault();
+ walk(target.x+v[0],target.z+v[1]);
+});
+const E=(...a)=>draw(...a),B=(...a)=>draw(...a,true);
+function tree(x,z,k=1){E(x,.44*k,z,.12*k,.49*k,.15*k,'936c4d');E(x,.98*k,z,.60*k,.65*k,.54*k,'609e84');E(x-.26*k,1.17*k,z+.08,.46*k,.55*k,.42*k,'87bc90');E(x+.14*k,1.42*k,z,.43*k,.54*k,.41*k,'9fc897');for(let i=0;i<3;i++)E(x+(i-1)*.23*k,(1.24+i*.10)*k,z+.36*k,.073*k,.08*k,.072*k,'fbaa99');}
+function scene(t){
+ gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ if(area==='orchard'){orchardScene(t);hero(t);return;}
+ if(area==='lookout'){lookoutScene(t);hero(t);return;}
+ if(area==='cafe'){cafeScene(t);hero(t);return;}
+ if(area==='terrace'){terraceScene(t);hero(t);return;}
+
+ E(0,-.41,0,4.72,.43,3.39,'b88f6c');E(0,-.18,0,4.65,.34,3.28,'a8c58a');
+ for(let i=0;i<9;i++){let z=-2.45+i*.56;E(-.11+Math.sin(z)*.26,.135,z,.42,.047,.24,i%2?'e3d5a8':'f2dfa9',false,.12*Math.sin(z*3));}
+ for(const [x,z,k] of [[-3.35,-1.72,1.15],[3.55,-.76,1],[3.10,-2.22,1.05],[-3.65,.08,.70]])tree(x,z,k);
+ for(let i=0;i<7;i++){let x=-3.5+i*1.16;B(x,.34,-2.50,.06,.27,.07,'c69b76');if(i<6){B(x+.56,.42,-2.50,.56,.05,.05,'dfba91');B(x+.56,.23,-2.50,.56,.04,.05,'dfba91');}}
+ B(-.87,.72,-1.91,.79,.57,.56,'f7e6c1');
+ E(-.87,.11,-1.71,1.00,.023,.74,'91ae77');
+ E(-.86,1.12,-1.6,.61,.05,.56,'e7be96');
+ draw(-.87,1.48,-1.91,1.01,.34,.65,'b87071',2);
+ for(const i of [-1,1])draw(-.87+i*.49,1.484,-1.246,.544,.024,.026,'da9b8d',true,0,-i*.322);
+ B(-1.32,1.69,-2.13,.12,.25,.115,'b58579');B(-1.32,1.95,-2.13,.14,.043,.138,'dfac92');
+ B(-1.05,.50,-1.335,.17,.35,.03,'68938b');E(-1.05,.81,-1.307,.17,.14,.035,'68938b');B(-1.05,.47,-1.302,.122,.23,.013,'7da99b');E(-.93,.54,-1.26,.026,.027,.022,'e3ae65');
+ B(-.40,.83,-1.322,.21,.205,.03,'bf8c6b');B(-.40,.84,-1.28,.162,.164,.018,'87b6bd');B(-.40,.84,-1.24,.022,.164,.012,'fff0cc');B(-.40,.84,-1.24,.162,.018,.012,'fff0cc');
+ B(-.40,.60,-1.26,.24,.043,.12,'a9765d');
+ for(let i=0;i<5;i++)E(-.59+.078*i,.684,-1.18,.036,.05,.042,i%2?'fcdf9a':'e9a2a3');
+ E(-1.70,.19,-1.27,.18,.13,.17,'c28668');E(-1.69,.37,-1.27,.17,.13,.14,'83a877');
+ // Scalloped roof shingles and a frame below the eaves.
+ for(const side of [-1,1])for(let row=0;row<5;row++)for(let k=0;k<3;k++){
+   const xx=-.87+side*(row+.44)*.199, yy=1.82-(row+.44)*.127;
+   draw(xx,yy,-2.39+k*.37,.116,.020,.168,(row+k)%3===0?'bf7977':'cf8a83',true,0,-side*.582);
+ }
+ B(-.87,1.19,-1.252,.79,.037,.019,'af8264');
+ for(const i of [-1,1])B(-.87+i*.752,.842,-1.315,.040,.355,.043,'c9a381');
+ for(let i=0;i<7;i++){
+  const q=i/6,x=-3.20+.13*i,z=-.57-.19*Math.sin(q*3.4);
+  E(x,.211,z,.14,.105,.126,'79a77f');
+  for(let j=0;j<3;j++)E(x+(j-1)*.055,.304+.018*(j%2),z+.035,.032,.029,.031,i%2?'91a9d1':'b7a4d5');
+ }
+ for(let i=0;i<8;i++){
+  const x=2.85+.106*i,z=-.06-.48*Math.sin(i*.21);
+  E(x,.20,z,.10,.069,.083,'77a780');
+  E(x,.269,z+.02,.063,.049,.054,i%2?'efd4ac':'f2aaa9');
+ }
+ const tx=table.x,tz=table.z;E(tx,.148,tz,.60,.025,.43,'90aa72');
+ for(const a of [-1,1])for(const b of [-1,1])B(tx+a*.24,.35,tz+b*.15,.042,.23,.041,'955f47');
+ B(tx,.58,tz,.40,.052,.255,'ba8964');B(tx,.633,tz,.382,.024,.238,'d5a37a');
+ B(tx-.064,.681,tz+.034,.187,.035,.126,'9b5f5d');B(tx-.061,.704,tz+.036,.164,.022,.111,'f0dab0');B(tx-.07,.734,tz+.037,.19,.018,.125,'9b5f5d');
+ B(tx-.07,.753,tz+.05,.082,.006,.042,'dcae87');B(tx+.095,.718,tz+.033,.027,.021,.036,'c39a67');
+ E(tx+.26,.72,tz-.067,.057,.07,.061,'f7e5bc');E(tx+.26,.769,tz-.067,.048,.010,.05,'a47757');E(tx+.321,.724,tz-.066,.025,.031,.025,'f2deb7');
+ if(chapter.done){
+   B(-.47,1.14,-1.30,.12,.060,.025,'e8c9ae');
+   B(-.47,1.17,-1.27,.078,.030,.012,'efb4b7');
+   E(-.47,1.19,-1.267,.017,.018,.012,'bc747b');
+ }
+  for(let i=0;i<3;i++){let x=-3.65+i*3.55,z=-3.60+.15*Math.sin(t+i);for(let j=0;j<3;j++)E(x+.48*j,2.34+.12*Math.sin(j*2+i),z,.47,.21,.27,'f8faf6');}
+ for(let i=0;i<38;i++){const a=i*2.39996,r=Math.sqrt((i+.5)/38);const x=Math.cos(a)*4.25*r,z=Math.sin(a)*2.9*r;if(Math.abs(x)<.77||z<-1.1&&x<.2&&x>-1.8||flowers.some(f=>Math.hypot(x-f.x,z-f.z)<.46))continue;E(x,.155,z,.045,.055,.026,i%3?'749d73':'fff2bd');if(i%3===0)E(x,.20,z,.055,.035,.045,'fff3dc');}
+ flowers.forEach((f,i)=>{const {x,z,c}=f,grown=!!(planted&(1<<i)),amp=.018*Math.sin(t*3+i);E(x,.14,z,.47,.055,.37,'cba582');E(x,.34,z,.042,.22,.04,'579b75');E(x-.10,.29,z,.13,.045,.05,'79b58a');E(x+.095,.39,z,.135,.05,.05,'85be8b');for(let j=0;j<3;j++)E(x-.28+j*.17,.171,z+.21,.037,.035,.026,j%2?'a28663':'e0bd8d');const y=(grown?.62:.46)+amp;for(let a=0;a<5;a++)E(x+Math.cos(a*1.257)*.14,y+Math.sin(a*1.257)*.13,z,.095,.09,.063,grown?c:'d3d9b0');E(x,y,z+.05,.11,.10,.07,grown?'fff4bc':'e6deaa');if(grown)for(let j=0;j<3;j++){let bh=t+j*2+i;E(x+Math.cos(bh)*.32,y+.20+.16*Math.sin(bh),z+.13,.028,.038,.027,'fff8cb');}});
+ for(let j=0;j<7;j++){const px=-3.67+.13*j,pz=1.1+.25*Math.sin(j*1.1);E(px,.19,pz,.045,.064,.025,'82aa78');E(px,.247,pz,.044,.029,.040,j%3===1?'f4bcaa':'faf0c3');}
+ for(let j=0;j<8;j++){const px=2.70+.14*j,pz=1.83+.21*Math.sin(j*.9);E(px,.19,pz,.039,.057,.025,'84ac7a');E(px,.239,pz,.041,.024,.037,j%3?'fff1c0':'dfc3df');}
+ if(supplies.made.tea){
+  B(.25,.39,-1.05,.035,.25,.034,'9d754c');
+  E(.25,.66,-1.05,.109,.132,.105,supplies.evening?'ffbe73':'cb9972');
+  E(.25,.781,-1.05,.12,.036,.115,'826557');
+  if(supplies.evening){E(.25,.147,-1.05,.45,.022,.32,'d5b787');E(.25,.15,-1.05,.23,.027,.19,'e4c790');}
+ }
+ if(supplies.made.tart){E(tx+.19,.713,tz+.13,.087,.019,.076,'eee4d1');E(tx+.19,.746,tz+.13,.073,.034,.067,'d69b6d');for(let i=0;i<4;i++)E(tx+.16+.023*i,.773,tz+.13,.014,.019,.014,'ba7490');}
+ if(supplies.made.jam){B(-1.50,.40,-1.18,.095,.022,.055,'af8264');E(-1.50,.48,-1.17,.047,.066,.042,'ba728d');E(-1.50,.534,-1.17,.052,.019,.048,'f7e4bb');}
+ bridge(3.72,1.64,1);
+ if(supplies.visited)bridge(-3.46,1.59,-1);
+ drawMilk(t);
+ hero(t);
+ if(water>0&&waterAt>=0){const {x,z}=player,f=flowers[waterAt];E(x+.38,.45,z+.24,.122,.09,.08,'73aaa9');for(let i=0;i<6;i++){const q=(water*1.6+i*.19)%1;E(f.x+Math.sin(i*2)*.15,.25+q*.31,f.z+.16,.022,.038,.019,'82c0dd');}}
+}
+function bridge(x,z,side){
+ for(let j=0;j<7;j++)B(x+side*(j-3)*.105,.146,z,.050,.047,.34,j%2?'d5b28b':'c79f73');
+ for(const k of [-1,1])for(const m of [-1,1])B(x+k*.353,.25,z+m*.32,.026,.127,.024,'a47d58');
+ for(const m of [-1,1])B(x,.34,z+m*.32,.36,.026,.021,'bf9569');
+}
+function orchardScene(t){
+ E(0,-.44,-.04,4.72,.44,3.37,'b68e70');E(0,-.21,-.06,4.66,.36,3.28,'a7c88e');
+ E(.003,.05,-2.16,3.50,.17,.62,'86b0a2');
+ for(let i=0;i<15;i++){const x=-3.33+i*.45;E(x,.177,1.31+.21*Math.sin(x),.33,.022,.28,i%2?'e5d4ae':'eadab9');}
+ for(const [x,z,k] of [[-3.15,-1.68,1.02],[-1.40,-2.03,.83],[1.00,-2.18,.91],[3.48,-1.59,.86]])tree(x,z,k);
+ for(let i=0;i<30;i++){
+  const a=i*2.39,r=Math.sqrt((i+.5)/30),x=Math.cos(a)*4.26*r,z=Math.sin(a)*2.94*r;
+  if(z>1.08&&z<1.58||z<-1.8||ingredients.some(f=>Math.hypot(x-f.x,z-f.z)<.35))continue;
+  E(x,.17,z,.052,.056,.024,i%3?'77a47d':'f4eed0');
+ }
+ const ripe=i=>!(supplies.gathered&(1<<i));
+ ingredients.forEach(({x,z,color},i)=>{
+  E(x,.167,z,.60,.034,.40,'99ae79');
+  if(i===0){
+   E(x,.49,z,.09,.37,.075,'ad8e68');
+   for(let j=0;j<4;j++)E(x+(j-1.5)*.166,1.13+.10*Math.sin(j),z+.11*Math.sin(j),.3,.32,.27,j%2?'95bc78':'99c087');
+   if(ripe(i))for(let j=0;j<5;j++)E(x+(j-2)*.15,1.01+.12*Math.sin(j*2),z+.29,.072,.104,.069,color,0,0,.18*j);
+  }else{
+   for(let j=0;j<6;j++){
+    const a=j*1.047,dx=.24*Math.cos(a),dz=.22*Math.sin(a);
+    E(x+dx,.30+.015*Math.sin(t*2+j),z+dz,.22,.15,.16,i===1?'79b589':'77a97e');
+    if(ripe(i))E(x+dx,.405+.019*Math.sin(j),z+dz+.08,.075,i===1?.041:.064,.061,color,0,0,a);
+   }
+  }
+ });
+ bridge(-3.5,1.63,-1);bridge(3.55,-1.57,1);
+ B(3.13,.29,1.53,.045,.17,.043,'a98364');B(3.13,.45,1.56,.23,.13,.065,'ceae86');
+ for(let i=0;i<3;i++){const x=-3.55+i*3.48;for(let j=0;j<3;j++)E(x+j*.49,2.19+.08*Math.sin(j+i+t),-3.4,.46,.195,.31,'faf9ed');}
+}
+function bloom(x,y,z,col,k=1,t=0){
+ for(let j=0;j<5;j++){const a=j*Math.PI*.4+.09*Math.sin(t);
+  E(x+Math.cos(a)*.093*k,y+Math.sin(a)*.079*k,z,.063*k,.062*k,.054*k,col);
+ }
+ E(x,y,z+.045*k,.056*k,.057*k,.046*k,'f6e2a6');
+}
+function bouquet(x,y,z,i,t,scale=1){
+ const c=bouquetChoices[i];if(!c)return;
+ E(x,y+.113*scale,z,.112*scale,.147*scale,.092*scale,'a6bfb4');
+ E(x,y+.229*scale,z,.067*scale,.035*scale,.065*scale,'ced9bd');
+ for(let j=-1;j<=1;j++){
+  const dx=j*.10*scale;B(x+dx*.8,y+(.29+(j===0?.05:0))*scale,z,.012*scale,.13*scale,.010*scale,'648a6a');
+  bloom(x+dx,y+(.42+(j===0?.074:0))*scale,z+.006,j===0?c.color:c.petal,scale*(j===0?1:.77),t);
+ }
+}
+function drawMocha(t){
+ const x=2.50,z=.21,b=.012*Math.sin(t*4.5),bl=t%6.03>5.83?.18:1;
+ const M=(dx,y,dz,w,h,l,col,shape=0,roll=0)=>draw(x+dx,y+b,z+dz,w,h,l,col,shape,.07,roll,.71);
+ E(x,.151,z,.47,.020,.28,'a3b397');
+ M(0,.344,-.056,.225,.209,.185,'b58766');
+ for(const i of [-1,1]){
+  M(i*.119,.18,.087,.089,.064,.106,'b48666');
+  M(i*.308,.713,.009,.63,.76,.85,'a77c61',i===-1?3:4,i*.076);
+ }
+ M(0,.693,.060,.421,.278,.288,'bc906e');
+ for(const i of [-1,1]){
+  M(i*.329,.805,.229,.078,.051,.035,'f0aac1',0,i*.61);
+  M(i*.434,.807,.228,.075,.046,.035,'e8a3ba',0,-i*.55);
+  M(i*.382,.809,.254,.029,.032,.023,'f7d2d8');
+  M(i*.139,.780,.322,.024,.051*bl,.012,'563d39');
+  M(i*.231,.681,.315,.063,.026,.014,'dc9c91');
+ }
+ for(let i=0;i<9;i++){const u=(i-4)/4;M(u*.052,.711+.015*Math.cos(u*4.4),.349,.008,.010,.006,'6c4d42');}
+}
+function terraceScene(t){
+ E(0,-.43,-.09,4.72,.43,3.32,'b59075');
+ E(0,-.18,-.08,4.65,.35,3.27,'a8c28f');
+ for(let i=0;i<10;i++){let x=-2.92+i*.57;E(x,.148,1.11-.36*Math.sin(i*.47),.34,.03,.28,i%3?'e5cfac':'eedeba');}
+ for(let i=0;i<7;i++){
+  const x=-3.35+i*1.09;B(x,.39,-2.24,.044,.24,.054,'a98769');
+  if(i<6)for(const h of [.30,.46])B(x+.545,h,-2.24,.546,.032,.030,'c69f7c');
+ }
+ for(const k of [-1,1]){
+  const x=k*3.44;B(x,.615,-1.81,.049,.47,.059,'a48569');B(x,.933,-1.78,.21,.085,.065,'c09272');
+  for(let j=0;j<6;j++){
+   const h=.37+j*.13;
+   E(x+.125*Math.sin(j*1.45),h,-1.74,.127,.096,.071,j%2?'8fb787':'7ca584');
+   if(j%2===0)bloom(x+.12,h,-1.666,j%3?'e5b0c4':'eaceac',.67,t);
+  }
+ }
+ for(const q of [-1,1])B(-1.70+q*.29,.31,-1.50,.05,.15,.09,'91785f');
+ B(-1.70,.454,-1.50,.41,.052,.20,'d1ad87');B(-1.70,.61,-1.65,.44,.126,.037,'c7a480');
+ for(let j=0;j<4;j++){
+  const x=-3.58+j*2.24;
+  E(x,.95+.11*Math.sin(t*.45+j),-3.18,.59,.15,.24,'f6e9df');
+  E(x+.31,1.07+.12*Math.sin(t*.45+j),-3.13,.41,.16,.22,'faefe7');
+ }
+ for(let i=0;i<bouquetChoices.length;i++){
+  const f=bouquetChoices[i],open=!!(planted&(1<<i));
+  E(f.x,.173,f.z,.41,.064,.30,'caab8d');
+  E(f.x,.22,f.z,.355,.066,.261,'b38f72');
+  for(let j=0;j<3;j++){
+   const x=f.x+(j-1)*.15, h=.45+(j%2)*.08;
+   B(x,h-.11,f.z,.014,.15,.013,'7fa27d');
+   if(open)bloom(x,h,f.z+.033,f.color,.84,t+j);
+   else E(x,h,f.z,.045,.067,.047,'a9bc83');
+  }
+ }
+ E(.24,.151,.53,.42,.018,.32,'91a878');
+ for(const x of [-.09,.59])B(x,.35,.51,.04,.20,.052,'9c785f');
+ B(.25,.56,.51,.38,.047,.23,'c89b7d');B(.25,.61,.51,.366,.017,.214,'e0b99a');
+ if(floral.selected>=0)bouquet(.25,.625,.51,floral.selected,t,.82);
+ else E(.25,.73,.50,.093,.115,.079,'a6bfb4');
+ E(3.17,.162,1.22,.63,.015,.32,'a9bf92');
+ for(let i=0;i<8;i++)E(2.70+.14*i,.192,1.69+.17*Math.sin(i),.051,.046,.042,i%2?'ecd9af':'b4a5c9');
+ bridge(-3.39,1.66,-1);
+ drawMocha(t);
+}
+function cafeScene(t){
+ const fabric=fabrics[cafe.cloth];
+ // The low open front keeps walking and furniture legible on narrow screens.
+ B(0,-.19,-.11,4.01,.22,2.88,'ab7d63');
+ B(0,.043,-.11,3.96,.095,2.83,'e1bd98');
+ for(let i=0;i<12;i++){
+  const x=-3.62+i*.66;
+  B(x,.142,-.10,.315,.012,2.78,i%3?'dfbd97':'e6c5a1');
+  B(x,.154,-.7+((i*2)%5)*.62,.29,.004,.008,'bd9778');
+ }
+ B(0,1.38,-2.83,3.96,1.25,.086,'f3dec0');
+ B(0,.175,-2.708,3.94,.11,.039,'bd957c');
+ for(let j=0;j<2;j++){
+  const x=-2.50+j*2.49;
+  B(x,1.68,-2.71,.65,.68,.041,'bd9578');
+  B(x,1.68,-2.66,.55,.58,.026,supplies.evening?'a0a6bf':'a5ced1');
+  B(x,1.68,-2.624,.034,.59,.023,'fff1d5');B(x,1.68,-2.624,.55,.031,.023,'fff1d5');
+  B(x,1.02,-2.62,.68,.09,.10,'cb9b76');
+ }
+ for(let i=0;i<6;i++)B(-3.83+i*.18,1.84,-2.60,.078,.75,.033,i%2?'e5b9a2':'eec4af');
+ // Chopping block, stove plates and enamel kettle.
+ for(const i of [-1,1])B(2.41+i*.55,.42,-1.56,.08,.28,.26,'aa775e');
+ B(2.41,.69,-1.57,.70,.073,.33,'c69371');B(2.41,.765,-1.57,.69,.029,.32,'eee0c6');
+ for(const j of [-1,1])E(2.42+j*.24,.803,-1.54,.148,.025,.125,'6f7973');
+ E(2.46,.90,-1.55,.155,.112,.127,'a5c4bd');
+ E(2.46,1.027,-1.55,.103,.027,.087,'e8d6b9');
+ E(2.46,1.072,-1.55,.027,.030,.028,'a47d5b');
+ E(2.63,.939,-1.56,.066,.027,.033,'a0b6ab');
+ if(supplies.made.tea)for(let i=0;i<4;i++){
+   const q=(t*.44+i*.22)%1;E(2.47+Math.sin(q*5+i)*.045,1.082+.29*q,-1.52,.033+.034*q,.022+.038*q,.029,'fcf1dc');
+ }
+ // East shelves hold the things the player actually cooked.
+ B(2.42,1.61,-2.63,.88,.057,.21,'c79671');
+ B(2.42,1.18,-2.62,.88,.052,.21,'c79671');
+ for(let i=0;i<5;i++){
+   const x=1.83+i*.29;
+   E(x,1.70,-2.58,.077,.086,.081,i%2?'eab4a7':'9cbbad');
+   E(x+.078,1.71,-2.56,.039,.044,.038,i%2?'eab4a7':'9cbbad');
+ }
+ for(let i=0;i<(supplies.made.jam?4:2);i++){
+   const x=1.86+i*.26;
+   E(x,1.29,-2.56,.082,.116,.076,supplies.made.jam?'be7d92':'ecd3a2');
+   E(x,1.398,-2.56,.086,.035,.079,'f5deb4');
+ }
+ // The tabletop and its fabric are the decoration controls.
+ E(-2.46,.163,-.55,.79,.022,.52,'c6aa87');
+ for(const i of [-1,1])for(const j of [-1,1])B(-2.46+i*.42,.34,-.55+j*.265,.051,.195,.049,'a4775c');
+ B(-2.46,.606,-.55,.65,.055,.407,'b18164');
+ B(-2.46,.676,-.55,.64,.027,.402,fabric.base);
+ for(const j of [-1,1])B(-2.46,.695,-.55+j*.296,.59,.008,.028,fabric.trim);
+ if(cafe.cloth===1)for(let j=0;j<5;j++)B(-2.94+j*.225,.696,-.55,.02,.008,.344,'d28589');
+ E(-2.59,.714,-.52,.138,.021,.121,'faf0d9');
+ if(supplies.portions){E(-2.59,.764,-.52,.095,.047,.088,'cd926e');for(let k=0;k<4;k++)E(-2.665+k*.048,.799,-.52,.018,.021,.019,'bb6483');}
+ E(-2.10,.759,-.61,.076,.083,.071,'a8bfb8');
+ if(floral.placed>=0)bouquet(-2.25,.69,-.77,floral.placed,t,.65);
+ for(const j of [.03,1.13]){
+  B(-3.28,.34,j,.24,.038,.21,'c38e71');
+  B(-3.28,.50,j-.19,.23,.16,.035,'b1846e');
+  for(const i of [-1,1]) B(-3.28+i*.185,.237,j,.036,.102,.155,'9f795e');
+ }
+ B(.03,.162,1.83,.79,.012,.60,'bf9390');
+ B(.03,.176,1.83,.71,.007,.52,'d5aaa0');
+ for(let i=0;i<6;i++)B(.03,.186,1.40+i*.175,.65,.004,.013,i%2?'e6c3b4':'ca9b95');
+ E(3.42,.192,.86,.31,.018,.26,'c6a18a');
+ E(3.42,.328,.86,.21,.175,.20,'c79578');
+ E(3.42,.54,.86,.223,.092,.20,'a58564');
+ for(let j=0;j<7;j++){
+  const d=j*2.40;draw(3.42+.16*Math.sin(d),.61+.03*Math.cos(j),.86+.14*Math.cos(d),.08,.18,.049,j%2?'94ab82':'749f83',0,d,.43*j);
+ }
+ B(1.04,2.18,-2.59,.20,.16,.046,'bf997a');
+ B(1.04,2.18,-2.535,.156,.115,.012,'ead1aa');
+ E(1.04,2.18,-2.514,.044,.038,.012,'d2a466');
+ if(supplies.visited)drawMilk(t,true);
+ if(service.last){
+   E(-.94,.150,-.86,.28,.025,.19,'c59e80');B(-.94,.37,-.86,.26,.055,.19,'bd946e');
+   E(-.94,.438,-.86,.133,.018,.110,'faf0d2');
+   if(service.last===1){
+    E(-.96,.506,-.86,.070,.078,.061,'99beb0');E(-.89,.514,-.85,.035,.046,.031,'a3c6b7');
+    E(-.96,.578,-.86,.048,.018,.043,'c09d67');
+   }else{
+    B(-.95,.491,-.86,.084,.038,.067,'cf9278');
+    for(let i=0;i<3;i++)E(-1+i*.049,.547,-.86,.018,.017,.019,'bc647d');
+   }
+ }
+}
+function lookoutScene(t){
+ const {cloud,glow}=skies[composition.sky], dark=composition.sky===2;
+ E(0,-.44,-.08,4.73,.47,3.30,dark?'8b8596':'b89c89');
+ E(0,-.18,-.10,4.68,.35,3.24,dark?'829e93':'aac690');
+ E(-2.22,2.98,-3.7,.45,.45,.090,glow.slice(1));
+ for(let i=0;i<5;i++){
+  const x=-3.76+i*1.68;
+  for(let j=0;j<3;j++)E(x+j*.35,1.77+.11*Math.sin(i+j)+.085*Math.cos(t*.65+i),-3.36+.04*j,.56,.20+.03*(j%2),.32,cloud);
+ }
+ if(dark)for(let i=0;i<11;i++)E(-4.27+(i*.816)%8.55,2.37+.66*Math.sin(i*2.11)**2,-3.55,.027,.036,.023,i%3===0?'ffe6a3':'f4edf1');
+ for(let i=0;i<9;i++){
+  const x=-2.75+i*.63;
+  E(x,.138,.27+.18*Math.cos(i*.91),.34,.031,.28,i%2?'cdbba2':'e2ccaf');
+ }
+ for(const q of [-1,1]){
+  for(let i=0;i<3;i++)B(q*(2.54+i*.51),.30,-1.91,.044,.18,.039,'9d815f');
+  B(q*3.06,.411,-1.91,.55,.039,.039,'c7ad88');
+ }
+ for(let i=0;i<17;i++){const x=Math.sin(i*2.08)*3.9,z=Math.cos(i*1.65)*2.12;if(Math.abs(x)<.78)continue;E(x,.16,z,.10,.049,.068,i%3?'8baf82':'d9c8a9');}
+ // A bench and a patch of low flowers give the lookout somewhere to sit.
+ for(const dx of [-.28,.28])B(1.81+dx,.25,.80,.038,.12,.105,'927961');
+ B(1.81,.373,.81,.41,.045,.155,'cea783');
+ B(1.81,.56,.66,.43,.104,.036,'b78e71');
+ B(1.81,.669,.66,.436,.024,.037,'e4b68d');
+ E(1.81,.146,.78,.59,.016,.36,dark?'718e85':'99ad7e');
+ for(let i=0;i<10;i++){
+  const q=i/9,x=-1.85+q*.91,z=1.55+.17*Math.sin(q*6.10);
+  E(x,.181,z,.047,.056,.034,'80a482');
+  E(x,.245,z+.015,.048,.035,.039,i%2?'f1c8aa':'eadce5');
+ }
+ for(let i=0;i<7;i++){
+  const q=i/6,x=2.84+.17*Math.sin(i),z=-1.36+q*.89;
+  E(x,.169,z,.142,.049,.087,i%2?'bcaf9a':'b6b09a');
+ }
+ // A brass weather dial, a kite reel, and an easel each live in the scene.
+ E(-2.15,.149,-1.10,.39,.023,.28,'95a984');
+ B(-2.15,.44,-1.10,.037,.26,.035,'a88a68');E(-2.15,.70,-1.08,.23,.21,.068,'bc986b');E(-2.15,.70,-.999,.165,.152,.041,'eee2be');
+ draw(-2.15,.72,-.956,.022,.116,.016,'aa7957',true,0,[-.73,.22,.78][composition.sky]);
+ B(2.16,.32,-.88,.040,.20,.039,'a18a6b');E(2.16,.55,-.84,.135,.105,.081,'e1bb86');
+ const h=1.64+.09*Math.sin(t*2.2),k=kites[composition.kite].color;
+ draw(2.21,h,-.98,.195,.195,.032,k,true,.01,.785+.13*Math.sin(t*1.2));
+ for(let i=0;i<10;i++){const u=i/10;E(2.16+.15*u+.078*Math.sin(u*5+t*1.3),.59+(h-.73)*u,-.87-.095*u,.010,.059,.012,'e8d4b0');}
+ for(const x of [-.11,.19,.43])B(x,.35,.36,.034,.22,.033,'9c7457');
+ B(.16,.58,.326,.37,.036,.042,'b18b68');B(.16,.817,.31,.285,.178,.038,'f9ead0');
+ B(.16,.826,.358,.246,.133,.010,composition.saved?'d7c29e':'e8d5b7');
+ if(composition.saved)draw(.21,.83,.375,.059,.058,.013,kites[composition.saved.kite].color,true,0,.785);
+ bridge(-3.48,1.65,-1);
+}
+function drawMilk(t,inside=false){
+ const {x,z}=inside?{x:-.55,z:-1.02}:milk, b=.014*Math.sin(t*5.8)+(milkWalk?Math.abs(Math.sin(t*10))*.051:0);
+ const m=(dx,y,dz,w,h,l,col,roll=0)=>draw(x+dx,y+b,z+dz,w,h,l,col,0,-.06,roll,.9);
+ if(supplies.visited&&!inside){
+  E(.75,.149,.22,.56,.023,.36,'d9b5ad');
+  for(let i=0;i<4;i++)B(.38+i*.22,.172,.22,.015,.010,.25,'f2d6bc');
+  E(.32,.195,.44,.081,.02,.067,'fff0ca');E(.32,.214,.44,.043,.023,.038,'d68c78');
+ }
+ E(x,.162,z,.29,.022,.20,inside?'bb9b82':'94ab81');
+ for(const k of [-1,1]){
+  m(k*.259,.528,.034,.236,.092,.112,'fff9f0',k*-.42);
+  m(k*.105,.185,.077,.067,.048,.075,'fff8ef');
+ }
+ m(0,.283,-.018,.157,.16,.122,'fffbf3');
+ m(0,.500,.047,.292,.234,.218,'fffdf7');
+ for(const k of [-1,1]){
+  m(k*.108,.537,.262,.017,.038,.008,'684c45',k*.08);
+  m(k*.151,.480,.244,.046,.019,.012,'f6c2bd',k*.08);
+ }
+ m(0,.466,.270,.058,.043,.016,'9dcfdb');
+ m(.002,.462,.288,.033,.024,.012,'5da6bd');
+ for(let i=0;i<11;i++){
+  const u=i/10,a=u*5.15,r=.060*(1-u*.56);
+  m(-.009+Math.cos(a)*r,.714+Math.sin(a)*r,.087,.031-.014*u,.033-.016*u,.028-.014*u,'f8f4e6');
+ }
+}
+function hero(t){
+ const {x,z}=player;
+ const stride=Math.min(1,Math.hypot(target.x-x,target.z-z)*2.4),b=Math.sin(phase)*.042*stride + .011*Math.sin(t*3.9);
+ const blink=t%5.4>5.20?.15:1, yaw=window.__heroPortrait?-.03:Math.max(-.19,Math.min(.19,(target.x-x)*.44));
+ const sin=Math.sin(yaw),cos=Math.cos(yaw),scale=window.__heroPortrait?1.97:1.05;
+ const M=(dx,y,dz,w,h,l,hex,shape=0,roll=0,toon=.89)=>draw(x+(dx*cos+dz*sin)*scale,y*scale,z+(-dx*sin+dz*cos)*scale,w*scale,h*scale,l*scale,hex,shape,yaw,roll,toon);
+ E(x,.153,z,.52*scale,.021,.335*scale,area==='cafe'?'c7a487':'94ad79');E(x,.16,z,.36*scale,.021,.26*scale,area==='cafe'?'af8d74':'829c72');
+ // The little cinnamon curl peeks out beside the body, rather than reading as another foot.
+ for(let j=0;j<27;j++){
+   const u=j/26,a=-.36+u*5.82,r=.207*(1-u*.72);
+   M(-.271-r*Math.cos(a),.39+r*Math.sin(a)+b*.38,-.16-.063*u,.063-.035*u,.062-.034*u,.059-.031*u,'fff9f1');
+ }
+ M(0,.400+b*.35,-.026,.274,.263,.216,'fffdf7');
+ for(const i of [-1,1]){
+   const hop=Math.max(0,Math.sin(phase*2+i))*.046*stride;
+   M(i*.148,.196+hop,.099,.111,.074,.124,'fffcf4');
+   M(i*.221,.417+b*.38,.072,.091,.123,.101,'fffdf8',0,i*.27);
+ }
+ for(const i of [-1,1]){
+   const swing=.018*Math.sin(t*4.1+i*.8)+Math.sin(phase)*.047*stride;
+   M(i*.445,.964+b,.039,.94,1.01,1.16,'fff9ef',i===-1?3:4,i*(swing+.020));
+ }
+ M(0,.878+b,.080,.603,.355,.390,'fffaf1');
+ M(0,.789+b,.147,.577,.244,.345,'fffaf1');
+ for(const i of [-1,1]){
+   M(i*.215,1.011+b,.435,.038,.078*blink,.017,'48accc',0,-i*.042,0);
+   if(blink>.5)M(i*.223,1.037+b,.449,.010,.014,.004,'b7e9ec',0,0,0);
+   M(i*.340,.870+b,.437,.093,.037,.014,'f4bace',0,i*.054,0);
+ }
+ for(const i of [-1,1])for(let j=0;j<11;j++){
+   const u=j/10;
+   M(i*u*.063,.897+b-.020*Math.sin(Math.PI*u*1.52),.488,.0095,.011,.008,'a8785b',0,0,0);
+ }
+ 
+}
+function frame(ms){const step=Math.min(.085,(ms-previous)/1000);previous=ms;
+ if(area==='garden'&&milkWalk){
+  const dx=.75-milk.x,dz=.22-milk.z,d=Math.hypot(dx,dz);
+  if(d<.035){milkWalk=0;milk.x=.75;milk.z=.22;}else{const k=Math.min(d,step*1.20)/d;milk.x+=dx*k;milk.z+=dz*k;}
+  placeExtra();
+ }
+ let dx=target.x-player.x,dz=target.z-player.z,d=Math.hypot(dx,dz);if(d>.045){const s=Math.min(d,step*2.9)/d;player.x+=dx*s;player.z+=dz*s;phase+=step*12;}else{phase*=.82;if(pending!==-1){const action=pending;pending=-1;if(action===3){syncChapter();if(!$('#book').open)$('#book').showModal();}else if(typeof action==='number')enter(action);else arrive(action);}}water=Math.max(0,water-step*1.65);scene(ms/1000);requestAnimationFrame(frame);}
+if(!setView){$('#hint').textContent='WebGL no disponible';say('Este navegador no puede dibujar el jardín 3D. Prueba Safari, Chrome o Edge con WebGL.');buttons.forEach(b=>b.hidden=true);}
+sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
+</script></body></html>
