@@ -88,7 +88,7 @@ h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px)
 #chapter-note p{margin:0 0 8px}
 #book > form{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;height:0;pointer-events:none}
 #book > form > button{float:none;flex-shrink:0;pointer-events:auto;background:#fff7e4;border-radius:50%;align-self:start}
-</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v12"></head>
+</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v13"></head>
 <body><main class="stage" aria-label="Jardín de Cinnamoroll">
 <canvas id="world"></canvas><h1 id="area-title">El diario<br><i>de las nubes</i></h1>
 <div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span>✧</span></button>
@@ -247,6 +247,20 @@ const dailyIdeas=[
  'Prueba en el café un mantel que todavía no hayas puesto.',
  'Deja las recetas por un rato, pasea por el jardín y abre una de tus páginas favoritas.'
 ];
+const porchScenes=[
+ {label:'Mirar el té del día',glyph:'◌',say:'Hoy hay té de menta en la mesita. Milk dice que las nubes parecen espuma.'},
+ {label:'Mirar las flores del día',glyph:'✿',say:'Hoy hay flores silvestres en el porche. Mocha dice que cada color cuenta una historia.'},
+ {label:'Mirar la postal del día',glyph:'◇',say:'Hoy ha aparecido una postal de las colinas. Milk quiere buscar ese lugar otro día.'}
+];
+function porchDay(d=new Date()){
+ const day=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
+ return ((day%porchScenes.length)+porchScenes.length)%porchScenes.length;
+}
+let porchToday=porchDay();
+function syncDailyScene(d=new Date()){
+ const i=porchDay(d);if(i===porchToday)return;
+ porchToday=i;refreshExtra();syncChapter();
+}
 function dailyIdea(d=new Date()){
  const localDay=Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000);
  const n=dailyIdeas.length,first=((localDay%n)+n)%n;
@@ -500,7 +514,7 @@ function cook(r){
 function hotspot(action,x,y,z,label,glyph='✧'){
  const b=document.createElement('button');b.type='button';b.className='hotspot';
  b.setAttribute('aria-label',label);b.innerHTML='<span>'+glyph+'</span>';
- b.addEventListener('click',()=>{pending=action;target={x:action==='milk'?milk.x-1.10:action==='cafe-talk'?x+1.50:action==='mocha'?x-1.87:x,z:(action==='milk'?milk.z:z)+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?1.09:.30)};$('#hint').hidden=true;});
+ b.addEventListener('click',()=>{pending=action;target={x:action==='milk'?milk.x-1.10:action==='cafe-talk'?x+1.50:action==='mocha'?x-1.87:action==='daily-porch'?x+1.35:x,z:(action==='milk'?milk.z:z)+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?1.09:action==='daily-porch'?.48:.30)};$('#hint').hidden=true;});
  $('#spots').append(b);extra.push({b,x,y,z,action});
 }
 function refreshExtra(){
@@ -531,6 +545,7 @@ function refreshExtra(){
   if(supplies.gathered)hotspot('restock',3.15,.69,1.48,'Preparar la siguiente cosecha','↻');
   hotspot('terrace',3.48,.70,-1.55,'Ir a la terraza de las flores','›');
  }else{
+  const daily=porchScenes[porchToday];hotspot('daily-porch',-2.40,.89,-.82,daily.label,daily.glyph);
   hotspot('orchard',3.65,.75,1.64,'Ir al huerto','›');
   hotspot('cafe',-1.05,.90,-1.34,'Entrar a la casita','✧');
   hotspot('milk',milk.x,.63,milk.z,'Hablar con Milk','♪');
@@ -543,6 +558,7 @@ function refreshExtra(){
 }
 function placeExtra(){extra.forEach(q=>{const u=project(q.action==='milk'?milk.x:q.x,q.y,q.action==='milk'?milk.z:q.z);q.b.style.left=u[0]+'%';q.b.style.top=u[1]+'%';});}
 function arrive(a){
+ if(a==='daily-porch'){if(area==='garden')say(porchScenes[porchToday].say);return;}
  if(a==='cook'){if(area==='cafe')openKitchen();return;}
  if(a==='mocha'){if(area==='terrace')askMocha();return;}
  if(a.startsWith('flower')){pickFlower(Number(a.slice(6)));return;}
@@ -653,6 +669,22 @@ function scene(t){
  B(tx-.064,.681,tz+.034,.187,.035,.126,'9b5f5d');B(tx-.061,.704,tz+.036,.164,.022,.111,'f0dab0');B(tx-.07,.734,tz+.037,.19,.018,.125,'9b5f5d');
  B(tx-.07,.753,tz+.05,.082,.006,.042,'dcae87');B(tx+.095,.718,tz+.033,.027,.021,.036,'c39a67');
  E(tx+.26,.72,tz-.067,.057,.07,.061,'f7e5bc');E(tx+.26,.769,tz-.067,.048,.010,.05,'a47757');E(tx+.321,.724,tz-.066,.025,.031,.025,'f2deb7');
+ // A separate little porch table, never replacing the player's keepsakes.
+ const dx=-2.40,dz=-.82;
+ E(dx,.15,dz,.37,.025,.29,'90aa72');
+ for(const a of [-1,1])for(const b of [-1,1]) B(dx+a*.20,.33,dz+b*.16,.034,.18,.037,'a97852');
+ B(dx,.52,dz,.31,.049,.245,'d8b48a');
+ B(dx,.58,dz,.26,.022,.205,porchToday===0?'a2c5ad':porchToday===1?'efd5db':'b1c8df');
+ if(porchToday===0){
+  E(dx-.09,.642,dz,.12,.021,.10,'fff0d4');E(dx-.09,.701,dz,.081,.065,.076,'f8dfaf');E(dx-.09,.745,dz,.066,.007,.060,'a16e51');E(dx+.01,.695,dz,.036,.038,.026,'f5ddae');
+  E(dx+.12,.632,dz+.05,.075,.022,.061,'dba06e');
+ }else if(porchToday===1){
+  E(dx,.675,dz,.090,.105,.085,'b7cfd8');
+  for(let n=0;n<3;n++){const x=dx+(n-1)*.063;E(x,.795,dz,.012,.09,.014,'6a9b70');for(let k=0;k<5;k++)E(x+.035*Math.cos(k*1.257),.87+.03*Math.sin(k*1.257),dz,.022,.023,.019,['e9a1b9','ffdc83','cbb0e9'][n]);E(x,.87,dz+.01,.018,.018,.018,'fff0b0');}
+ }else{
+  B(dx,.69,dz,.17,.12,.025,'f4e8cc'); B(dx,.69,dz+.028,.146,.094,.007,'a4c6df');
+  E(dx-.077,.717,dz+.040,.026,.026,.008,'f9d98e'); E(dx,.646,dz+.041,.132,.029,.010,'89ae84');
+ }
  if(chapter.done){
    B(-.47,1.14,-1.30,.12,.060,.025,'e8c9ae');
    B(-.47,1.17,-1.27,.078,.030,.012,'efb4b7');
@@ -992,4 +1024,5 @@ function frame(ms){const step=Math.min(.085,(ms-previous)/1000);previous=ms;
  let dx=target.x-player.x,dz=target.z-player.z,d=Math.hypot(dx,dz);if(d>.045){const s=Math.min(d,step*2.9)/d;player.x+=dx*s;player.z+=dz*s;phase+=step*12;}else{phase*=.82;if(pending!==-1){const action=pending;pending=-1;if(action===3){syncChapter();if(!$('#book').open)$('#book').showModal();}else if(typeof action==='number')enter(action);else arrive(action);}}water=Math.max(0,water-step*1.65);scene(ms/1000);requestAnimationFrame(frame);}
 if(!setView){$('#hint').textContent='WebGL no disponible';say('Este navegador no puede dibujar el jardín 3D. Prueba Safari, Chrome o Edge con WebGL.');buttons.forEach(b=>b.hidden=true);}
 sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
+setInterval(()=>syncDailyScene(),30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncDailyScene();});
 </script></body></html>
