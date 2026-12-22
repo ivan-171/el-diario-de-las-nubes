@@ -88,10 +88,40 @@ h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px)
 #chapter-note p{margin:0 0 8px}
 #book > form{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;height:0;pointer-events:none}
 #book > form > button{float:none;flex-shrink:0;pointer-events:auto;background:#fff7e4;border-radius:50%;align-self:start}
-</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v13"></head>
+
+/* V14: pictographic interaction signs, unobtrusive inventory. */
+.hotspot {width:52px;height:52px;text-shadow:none}
+.hotspot span,#diary span {width:29px;height:29px;display:grid;place-items:center;transform:translateY(-13px);border:1.4px solid #6c8065;border-radius:10px;background:#fff2d6;box-shadow:0 2px 0 #536e5552;animation:none;color:#486257}
+.hotspot svg {width:21px;height:21px}
+.hotspot.done span{opacity:.9;animation:none;background:#dce7bf}
+#diary.ready span{background:#f6dfa3;box-shadow:0 2px 0 #8e754a75;text-shadow:none}
+#inventory{position:absolute;top:max(155px,17.4svh,calc(env(safe-area-inset-top) + 77px));left:50%;transform:translateX(-50%);width:max-content;max-width:94%;display:flex;align-items:center;gap:6px;isolation:isolate;z-index:2;pointer-events:none;color:#405a4f;font-family:system-ui,sans-serif}
+#bag-toggle{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;pointer-events:auto;border:1px solid #8e9d7f;border-radius:12px;background:#f9edcf;color:#445a4e;width:44px;height:44px;padding:2px;box-shadow:0 2px 0 #526e5040;cursor:pointer}
+#bag-icon svg{width:24px;height:24px;display:block}
+.bag-word{font-size:8px;font-weight:650;line-height:1}
+#inventory-counters{display:flex;align-items:center;gap:3px;padding:3px 6px;background:#fbf5dfda;border:1px solid #9fa88a;border-radius:11px;box-shadow:0 2px 0 #50695328}
+.inv-item{position:relative;display:grid;place-items:center;width:39px;height:41px;font-variant-numeric:tabular-nums}
+.inv-item svg{width:23px;height:23px}
+.inv-item b{font-size:13px;font-weight:700;line-height:14px}
+.inv-item small{position:absolute;left:50%;top:-4px;transform:translateX(-50%);font-weight:750;font-size:12px;background:#fff6e3;border-radius:6px;padding:0 3px;white-space:nowrap;opacity:0}
+.inv-item.gain small,.inv-item.spend small{animation:float-count 1.6s ease-out;color:#286f4c;opacity:1}.inv-item.spend small{color:#985c3b}
+.inv-item.gain b,.inv-item.spend b{animation:count-pulse .48s ease-out}
+#bag-detail{position:absolute;top:44px;left:0;right:0;margin:6px 0 0;text-align:center;padding:9px 10px;background:#fdf4dceF;border:1px solid #aeb59f;border-radius:9px;font-size:11px;line-height:1.5}
+.sr-only{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap}
+@keyframes float-count{0%{opacity:0;transform:translate(-50%,5px)}20%{opacity:1}78%{opacity:1}100%{opacity:0;transform:translate(-50%,-12px)}}
+@keyframes count-pulse{35%{transform:scale(1.2);color:#528e63}}
+@media(min-width:650px){#inventory{top:max(18px,env(safe-area-inset-top));left:auto;right:24px;transform:none}}
+@media(max-height:480px) and (orientation:landscape){#inventory{top:12px;left:auto;right:10px;transform:none}.inv-item{width:34px;height:34px}.inv-item svg{height:19px;width:19px}#bag-toggle{height:42px;width:42px}}
+@media(prefers-reduced-motion:reduce){.inv-item small,.inv-item b{animation:none!important}}
+</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v14"></head>
 <body><main class="stage" aria-label="Jardín de Cinnamoroll">
 <canvas id="world"></canvas><h1 id="area-title">El diario<br><i>de las nubes</i></h1>
-<div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span>✧</span></button>
+<div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span aria-hidden="true"></span></button>
+<aside id="inventory" aria-label="Mochila">
+<button id="bag-toggle" type="button" aria-label="Ver detalle de la mochila" aria-expanded="false"><span id="bag-icon" aria-hidden="true"></span><span class="bag-word">Mochila</span></button>
+<div id="inventory-counters" aria-label="Recursos"></div>
+<p id="bag-detail" hidden></p><span id="bag-live" class="sr-only" aria-live="polite"></span>
+</aside>
 <div class="caption"><p id="say" aria-live="polite">¿Me ayudas a regar las flores?</p><small id="hint">Toca el camino para pasear</small></div>
 </main><dialog id="book" aria-labelledby="booktitle"><form method="dialog"><button aria-label="Cerrar diario">×</button></form><p class="date">Una tarde en el jardín</p><h2 id="booktitle">Querido diario,</h2><p id="progress"></p>
 <details id="trail"><summary>Una pista para el paseo</summary><p id="trail-line"></p></details>
@@ -419,7 +449,7 @@ function useSnapshot(clean){
 function readCopy(key){try{return validateSave(JSON.parse(localStorage.getItem(key)));}catch{return null;}}
 const initial=readCopy(PORTABLE)||LEGACY_PORTABLES.map(readCopy).find(Boolean);
 if(initial)useSnapshot(initial);
-function savePortable(){try{localStorage.setItem(PORTABLE,JSON.stringify(saveSnapshot()));}catch{}}
+function savePortable(){try{localStorage.setItem(PORTABLE,JSON.stringify(saveSnapshot()));}catch{}updateInventory();}
 function downloadFile(blob,filename){
  const url=URL.createObjectURL(blob),a=document.createElement('a');
  a.href=url;a.download=filename;a.hidden=true;document.body.append(a);a.click();a.remove();
@@ -453,7 +483,7 @@ $('#apply-save').onclick=()=>{
  const clean=staged;
  try{localStorage.setItem(PORTABLE,JSON.stringify(clean));}
  catch{status('Este navegador no dejó guardar la copia. No se ha cambiado tu partida.');return;}
- useSnapshot(clean);clearImport();sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();refreshExtra();
+ useSnapshot(clean);updateInventory(false);clearImport();sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();refreshExtra();
  status('Partida restaurada.');
 };
 $('#book').addEventListener('close',()=>{clearImport();status('');});
@@ -482,8 +512,57 @@ $('#offer').onclick=()=>{
 let water=0,waterAt=-1;
 let player={x:.10,z:2.16},target={...player},pending=-1,phase=0,previous=0,lastTalk='';
 const say=(s)=>{if(s!==lastTalk){$('#say').textContent=s;lastTalk=s;}};
-const buttons=flowers.map((f,i)=>{const b=document.createElement('button');b.type='button';b.className='hotspot';b.innerHTML='<span>✦</span>';b.addEventListener('click',()=>go(i));$('#spots').append(b);return b;});
-function sync(){const n=flowers.filter((_,i)=>planted&(1<<i)).length;$('#diary').classList.toggle('ready',n===3);$('#progress').textContent=n===3?'Las tres flores se han abierto. Dentro del diario había algo para ti.':n===0?'La tierra está seca. Hoy regaré la rosa, la flor de miel y la lavanda.':n===1?'Una flor se ha despertado. A las otras dos aún les queda sueño.':'Solo falta una flor por despertar.';$('#letter').hidden=n!==3;buttons.forEach((b,i)=>{const done=!!(planted&(1<<i));b.classList.toggle('done',done);b.setAttribute('aria-label',(done?'Visitar ':'Regar ')+flowers[i].name);});}
+const iconPaths={
+ water:'<path d="M7 12h10v8H7zM17 13l5-4v4l-5 5M7 13C2 10 2 17 7 17M10 12V8h4" fill="none"/><path d="M22 6v1M19 4v1" stroke="#548ba0"/>',
+ flower:'<path d="M12 14v7M12 18c-4-4-6-3-7-2 2 4 5 4 7 4M12 18c4-4 6-3 7-2-2 4-5 4-7 4" stroke="#52906c"/><path d="M12 5c4-5 8 0 5 4 5 3 0 8-5 5-5 3-10-2-5-5-3-4 1-9 5-4z" fill="#e9a1b7"/><circle cx="12" cy="10" r="2" fill="#f3d16b"/>',
+ book:'<path d="M3 5c4-1 7 0 9 2 2-2 5-3 9-2v14c-4-1-7 0-9 2-2-2-5-3-9-2z" fill="#f2d4a0"/><path d="M12 7v14M6 9l3 1M15 10l3-1M6 13l3 1"/>',
+ door:'<path d="M5 21V10l7-7 7 7v11z" fill="#dbb58a"/><path d="M9 21V11h6v10M13 16h.1"/>',
+ right:'<path d="M4 12h15m-6-7 7 7-7 7" fill="none"/>',
+ left:'<path d="M20 12H5m6-7-7 7 7 7" fill="none"/>',
+ chat:'<path d="M3 4h18v13H10l-5 4v-4H3z" fill="#fff5df"/><path d="M7 10h.1m5 0h.1m5 0h.1" stroke-width="2.6"/>',
+ cook:'<path d="M5 11h14v8c0 2-14 2-14 0zM3 11h18M10 8h4M8 3v3m8-3v3" fill="#dbcab5"/>',
+ cloth:'<path d="M4 6h16v13H4z" fill="#dca8b8"/><path d="M4 10h16M4 15h16M9 6v13m6-13v13" stroke="#f8e6d5"/>',
+ lamp:'<path d="M8 7h8l2 13H6z" fill="#f5d378"/><path d="M10 7V4h4v3M5 20h14M3 8l-1-1m20 1 1-1" fill="none"/>',
+ kite:'<path d="M12 3 5 11l7 8 7-8z" fill="#e5aaab"/><path d="M12 3v16m-7-8h14m-7 8c0 3 3 2 4 4" fill="none"/>',
+ sky:'<circle cx="9" cy="9" r="4" fill="#f5d378"/><path d="M12 19H5a3 3 0 0 1 0-6c2-4 6-2 7 0 3-2 6 1 6 3s-2 3-6 3z" fill="#f7ead5"/>',
+ post:'<rect x="3" y="5" width="18" height="14" rx="2" fill="#f6e5c4"/><circle cx="8" cy="9" r="2" fill="#ebc073"/><path d="m17 16-5-6-6 6z" fill="#8bb4a8"/>',
+ pick:'<path d="M3 11h18l-3 9H6z" fill="#dcb684"/><path d="M8 11V8a4 4 0 0 1 8 0v3M8 14l1 3m6-3-1 3"/>',
+ restock:'<path d="M19 8a8 8 0 1 0 1 8M20 3v6h-6" fill="none"/>',
+ bag:'<path d="M7 6V5c0-4 10-4 10 0v1M5 8h14l2 13H3z" fill="#ceab7b"/><path d="M5 9c2 6 12 6 14 0M10 13h4v3h-4z" fill="#f1d7a4"/>',
+ lemon:'<path d="M3 13c-1-5 4-10 10-9l2 1 3-1-1 3c5 5 1 12-6 13-6 1-8-3-8-7z" fill="#f5d165"/><path d="M13 4c1-3 4-3 7-2-1 3-4 4-7 2" fill="#85b48b"/>',
+ mint:'<path d="M12 19V9M12 13C4 15 2 6 4 4c6 0 9 3 8 9M12 15c7 0 10-5 7-10-5 1-7 5-7 10" fill="#8fc59e"/><path d="m6 7 5 5m6-3-4 5"/>',
+ berry:'<path d="M12 8c-2-4 2-6 5-5M12 8c0-3-4-4-7-3" stroke="#80a773"/><circle cx="8" cy="13" r="5" fill="#d88399"/><circle cx="16" cy="13" r="5" fill="#b96b88"/><circle cx="12" cy="18" r="4" fill="#d98ca6"/>',
+ tea:'<path d="M4 8h13l-2 10H6zM17 10h3c3 0 2 5-3 5M3 20h16" fill="#f1d4a5"/><path d="M8 5V2m5 3V2" stroke="#799a9a"/>',
+ tart:'<path d="m3 16 17-11-3 14H3z" fill="#e5bb79"/><path d="m3 16 17-11-1 4L4 18z" fill="#e6a3a6"/><circle cx="13" cy="10" r="1.5" fill="#b96b88"/>'
+};
+function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="#486257" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconPaths[k]+'</svg>';}
+function actionIcon(a,label){
+ if(a.startsWith('pick'))return 'pick';if(a.startsWith('flower'))return 'flower';
+ if(a==='daily-porch')return ['tea','flower','post'][porchToday];
+ if(a==='milk'||a==='mocha'||a==='cafe-talk')return 'chat';if(a==='cafe')return 'door';
+ if(a==='garden'||label.startsWith('Volver')||label.startsWith('Salir'))return 'left';
+ if(a==='orchard'||a==='lookout'||a==='terrace')return 'right';
+ return {cook:'cook',cloth:'cloth',lamp:'lamp',sky:'sky',kite:'kite',post:'post',restock:'restock'}[a]||'chat';
+}
+const inventoryItems=[['flower','Flores',()=>flowers.filter((_,i)=>planted&(1<<i)).length],['lemon','Limón',()=>supplies.bag[0]],['mint','Menta',()=>supplies.bag[1]],['berry','Frutos rojos',()=>supplies.bag[2]],['tea','Té',()=>service.tea],['tart','Tarta',()=>supplies.portions]];
+let lastInventory=null;const invTimers=new Map();
+function updateInventory(feedback=true){
+ const counters=$('#inventory-counters');if(!counters)return;
+ const now=inventoryItems.map(item=>item[2]());
+ if(!counters.childElementCount){for(const [k,n] of inventoryItems){const el=document.createElement('span');el.className='inv-item';el.dataset.resource=k;el.innerHTML=icon(k)+'<b></b><small aria-hidden="true"></small>';counters.append(el);}}
+ let diffs=[];
+ inventoryItems.forEach(([k,n],i)=>{const el=counters.children[i],v=now[i],delta=lastInventory===null?0:v-lastInventory[i];el.querySelector('b').textContent=k==='flower'?v+'/3':String(v);el.setAttribute('aria-label',n+': '+v);el.title=n+': '+v;
+ if(delta&&feedback){const d=el.querySelector('small');d.textContent=(delta>0?'+':'')+delta;el.classList.remove('gain','spend');void el.offsetWidth;el.classList.add(delta>0?'gain':'spend');clearTimeout(invTimers.get(k));invTimers.set(k,setTimeout(()=>{el.classList.remove('gain','spend');d.textContent='';},1600));diffs.push(n+' '+(delta>0?'+':'')+delta);}});
+ $('#bag-detail').textContent=inventoryItems.map((item,i)=>item[1]+' '+now[i]+(i===0?'/3':'')).join(' · ');
+ if(diffs.length)$('#bag-live').textContent=diffs.join(', ');
+ lastInventory=now;
+}
+$('#bag-icon').innerHTML=icon('bag');
+$('#bag-toggle').onclick=()=>{const el=$('#bag-detail'),b=$('#bag-toggle');el.hidden=!el.hidden;b.setAttribute('aria-expanded',String(!el.hidden));};
+$('#diary span').innerHTML=icon('book');
+
+const buttons=flowers.map((f,i)=>{const b=document.createElement('button');b.type='button';b.className='hotspot';b.innerHTML='<span aria-hidden="true">'+icon('water')+'</span>';b.addEventListener('click',()=>go(i));$('#spots').append(b);return b;});
+function sync(){const n=flowers.filter((_,i)=>planted&(1<<i)).length;$('#diary').classList.toggle('ready',n===3);$('#progress').textContent=n===3?'Las tres flores se han abierto. Dentro del diario había algo para ti.':n===0?'La tierra está seca. Hoy regaré la rosa, la flor de miel y la lavanda.':n===1?'Una flor se ha despertado. A las otras dos aún les queda sueño.':'Solo falta una flor por despertar.';$('#letter').hidden=n!==3;buttons.forEach((b,i)=>{const done=!!(planted&(1<<i));b.classList.toggle('done',done);b.querySelector('span').innerHTML=icon(done?'flower':'water');b.setAttribute('aria-label',(done?'Visitar ':'Regar ')+flowers[i].name);});}
 function openKitchen(){
  $('#cooking-note').textContent='';
  refreshKitchen();
@@ -513,7 +592,7 @@ function cook(r){
 }
 function hotspot(action,x,y,z,label,glyph='✧'){
  const b=document.createElement('button');b.type='button';b.className='hotspot';
- b.setAttribute('aria-label',label);b.innerHTML='<span>'+glyph+'</span>';
+ b.setAttribute('aria-label',label);b.innerHTML='<span aria-hidden="true">'+icon(actionIcon(action,label))+'</span>';b.title=label;
  b.addEventListener('click',()=>{pending=action;target={x:action==='milk'?milk.x-1.10:action==='cafe-talk'?x+1.50:action==='mocha'?x-1.87:action==='daily-porch'?x+1.35:x,z:(action==='milk'?milk.z:z)+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?1.09:action==='daily-porch'?.48:.30)};$('#hint').hidden=true;});
  $('#spots').append(b);extra.push({b,x,y,z,action});
 }
@@ -1023,6 +1102,6 @@ function frame(ms){const step=Math.min(.085,(ms-previous)/1000);previous=ms;
  }
  let dx=target.x-player.x,dz=target.z-player.z,d=Math.hypot(dx,dz);if(d>.045){const s=Math.min(d,step*2.9)/d;player.x+=dx*s;player.z+=dz*s;phase+=step*12;}else{phase*=.82;if(pending!==-1){const action=pending;pending=-1;if(action===3){syncChapter();if(!$('#book').open)$('#book').showModal();}else if(typeof action==='number')enter(action);else arrive(action);}}water=Math.max(0,water-step*1.65);scene(ms/1000);requestAnimationFrame(frame);}
 if(!setView){$('#hint').textContent='WebGL no disponible';say('Este navegador no puede dibujar el jardín 3D. Prueba Safari, Chrome o Edge con WebGL.');buttons.forEach(b=>b.hidden=true);}
-sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
+sync();updateInventory(false);refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
 setInterval(()=>syncDailyScene(),30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncDailyScene();});
 </script></body></html>
