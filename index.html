@@ -154,7 +154,15 @@ h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px)
 #decor-confirm{border-top:1px solid #c8ac8a;padding:13px 0}
 #decor-confirm p,#decor-status{font-size:14px;line-height:1.4}
 #decor-confirm button,#store-decor{float:none;display:block}
-</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v18"></head>
+
+/* V19: calm lake palette; an active ripple is indicated by a real colored sign. */
+.stage[data-area="lake"]{background:radial-gradient(ellipse 96% 25% at 52% 68%,#a4c6af99 0 98%,transparent 100%),linear-gradient(#b0d4de,#e2efd8 67%,#ece9d0)}
+.stage[data-area="lake"][data-light="dusk"]{background:radial-gradient(ellipse at 40% 52%,#f4c8aa77,transparent 70%),linear-gradient(#8c9abb,#d9cfca 62%,#eadbc0)}
+.lake-spot span{background:#e6f4e9;border-color:#6b9ca2}
+.lake-wait span{background:#d9ead9;opacity:.85}
+.lake-ready span{background:#bde7e6;border-color:#468b9b;box-shadow:0 0 0 3px #b4d8d5,0 2px 0 #466e7155;animation:shimmer 1.5s infinite}
+@media(prefers-reduced-motion:reduce){.lake-ready span{animation:none}}
+</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v19"></head>
 <body><main class="stage" aria-label="Jardín de Cinnamoroll">
 <canvas id="world"></canvas><h1 id="area-title">El diario<br><i>de las nubes</i></h1>
 <button id="sound-toggle" type="button" aria-label="Silenciar sonido" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h4l5-4v12l-5-4H4z" fill="#638879" stroke="#3d6255" stroke-width="1.5" stroke-linejoin="round"/><path class="waves" d="M16 9q3 3 0 6m3-9q5 6 0 12" fill="none" stroke="#3d6255" stroke-width="1.6" stroke-linecap="round"/><path class="mute-line" d="m4 4 16 16" fill="none" stroke="#8b5e50" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span aria-hidden="true"></span></button>
@@ -171,6 +179,7 @@ h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px)
 <section id="cafe-notes" hidden><h3>Meriendas del café</h3><ul id="cafe-pages"></ul></section>
 <section id="flower-notes" hidden><h3>Ramos de la terraza</h3><ul id="flower-pages"></ul></section>
 <section id="bird-notes" hidden><h3>Cantos del jardín</h3><ul id="bird-pages"></ul></section>
+<section id="lake-notes" hidden><h3>La laguna</h3><ul id="lake-pages"></ul></section>
 <section id="decor-notes" hidden><h3>Mi rincón</h3><ul id="decor-pages"></ul></section>
 <details id="save-tools"><summary>Guardar o trasladar la partida</summary>
 <p>El archivo se queda contigo. Puedes abrirlo desde otra versión compatible.</p>
@@ -319,7 +328,41 @@ const bouquetChoices=[
  {name:'flor de miel',label:'Flor de miel al centro',x:-.73,z:-1.34,color:'efd18a',petal:'fff0b5',note:'Una flor de miel, incluso en una tarde sin sol.',reply:'Mocha: parece que has metido un rayito de sol en el jarrón.'},
  {name:'lavanda',label:'Lavanda al centro',x:1.23,z:-1.32,color:'b2a2d3',petal:'cabbe8',note:'Lavanda cuando la casa se queda en silencio.',reply:'Mocha: esta sabe quedarse en silencio. Me gusta esa.'}
 ];
-let floral={selected:-1,placed:-1,known:0},chapter={done:false},birds=0,decor={owned:0,placed:-1};
+let floral={selected:-1,placed:-1,known:0},chapter={done:false},birds=0,decor={owned:0,placed:-1},lakeSeen=0;
+const lakeSpots=[{x:-2.12,z:-.55,name:'los juncos'},{x:0,z:-.61,name:'los nenúfares'},{x:2.12,z:-.55,name:'las piedras'}];
+const lakeFinds=[
+ {name:'Pez dorado',note:'Un pez dorado movió la cola como un abanico.',color:'e9a564'},
+ {name:'Ranita esmeralda',note:'Una ranita verde se quedó quieta encima de una hoja.',color:'7fb687'},
+ {name:'Libélula azul',note:'Una libélula azul aterrizó y volvió a abrir las alas.',color:'80b6cc'}
+];
+let lakeFocus=null,lakeShow=null;
+function lakeSpecies(spot,day=porchToday){return (spot+day)%3;}
+function syncLakeNotes(){
+ const list=$('#lake-pages'),section=$('#lake-notes');section.hidden=!lakeSeen;list.replaceChildren();
+ lakeFinds.forEach((f,i)=>{if(lakeSeen&(1<<i)){const li=document.createElement('li');li.textContent=f.note;list.append(li);}});
+}
+function lakeLabel(i){
+ if(lakeFocus?.spot===i)return lakeFocus.ready?'Mirar el agua: '+lakeSpots[i].name:'Esperar las ondas: '+lakeSpots[i].name;
+ return 'Acercarse a '+lakeSpots[i].name;
+}
+function lakeAction(i){
+ if(area!=='lake'||!supplies.visited||!lakeSpots[i])return;
+ if(lakeFocus?.spot!==i){
+  lakeFocus={spot:i,kind:lakeSpecies(i),time:2.2,ready:false};lakeShow=null;
+  say('Quédate un momento en silencio. Las ondas te avisarán cuando se acerque algo.');refreshExtra();return;
+ }
+ if(!lakeFocus.ready){say('Despacio… ya casi llega. No hay prisa.');return;}
+ const k=lakeFocus.kind,bit=1<<k,first=!(lakeSeen&bit);
+ lakeSeen|=bit;lakeShow={spot:i,kind:k,time:5.5};lakeFocus=null;
+ savePortable();syncLakeNotes();refreshExtra();gameChime('collect');
+ say(first?'¡'+lakeFinds[k].name+'! Lo has apuntado en el diario.':'¡'+lakeFinds[k].name+'! Te ha vuelto a saludar.');
+}
+function updateLake(step){
+ if(area!=='lake')return;
+ if(lakeFocus&&!lakeFocus.ready){lakeFocus.time=Math.max(0,lakeFocus.time-step);if(lakeFocus.time<=0){lakeFocus.ready=true;refreshExtra();say('¡Hay ondas! Toca el icono azul para mirar.');}}
+ if(lakeShow){lakeShow.time-=step;if(lakeShow.time<=0)lakeShow=null;}
+}
+
 const decorChoices=[
  {name:'Banco de madera',use:[1,1,0],text:'Un banco con respaldo para leer el diario al sol.',reply:'¡Este banco tiene sitio para los dos!'},
  {name:'Manta de picnic',use:[0,1,1],text:'Una manta de cuadros coral, cesta y cojines.',reply:'Aquí se puede merendar y mirar las nubes.'},
@@ -426,6 +469,16 @@ const musicScores={
  [[40,47,55,62],[[0,71,1],[1.5,67,.75],[2.5,64,1]]],
  [[41,48,57,64],[[0,65,1],[1.5,69,.75],[2.5,67,1]]],
  [[43,50,53,59],[[0,62,1],[1.5,67,1],[3,64,.75]]]
+ ]},
+ lake:{beat:.92,style:'bell',bars:[
+ [[43,50,55,59],[[0,74,1.5],[2,76,1],[3,79,.75]]],
+ [[45,52,57,60],[[0,81,1.5],[2.5,79,1]]],
+ [[40,47,52,55],[[0,76,1],[1.5,74,1],[3,71,.75]]],
+ [[48,55,60,64],[[0,72,1.5],[2,76,1.75]]],
+ [[43,50,55,59],[[0,79,1],[1.5,83,1],[3,86,.75]]],
+ [[45,52,57,60],[[0,84,1.5],[2.5,81,1]]],
+ [[48,55,60,64],[[0,79,1.25],[1.5,76,1.25],[3,72,.75]]],
+ [[38,45,50,54],[[0,74,1],[1.5,69,.75],[2.5,71,1]]]
  ]}
 };
 function synthNote(ctx,bus,midi,at,hold,level,style='piano'){
@@ -446,7 +499,7 @@ function scoreBar(ctx,bus,track,index,at){
  }
  for(const [offset,n,hold] of lead)synthNote(ctx,bus,n,at+offset*b,hold*b,.105,score.style);
 }
-function currentMusic(){return area==='cafe'?'cafe':'garden';}
+function currentMusic(){return area==='cafe'?'cafe':area==='lake'?'lake':'garden';}
 function uiSound(){
  const b=$('#sound-toggle');if(!b)return;
  b.setAttribute('aria-pressed',String(soundOn));b.setAttribute('aria-label',soundOn?'Silenciar sonido':'Activar sonido');
@@ -559,7 +612,7 @@ function dailyIdea(d=new Date()){
 }
 function chapterReady(){return planted===7&&supplies.visited&&!!composition.saved&&floral.placed>=0;}
 function trailHint(){
- if(chapter.done)return 'Ya tienes un recuerdo de esta primera tarde. Decora el rincón del jardín, o escucha a los pájaros cuando te apetezca.';
+ if(chapter.done)return 'Ya tienes un recuerdo de esta primera tarde. Desde el huerto puedes visitar la laguna y guardar más descubrimientos.';
  if(planted!==7)return 'Riega las tres flores del jardín. El diario guarda un recuerdo del jardín y puedes usar esas flores con Mocha.';
  if(!supplies.made.tea)return 'Cruza al huerto por la derecha. Recoge limón y menta y prueba el té en el hornillo de la casita.';
  if(!supplies.visited){
@@ -649,17 +702,18 @@ function serve(s){
 
 const milk={x:supplies.visited?.75:1.95,z:supplies.visited?.22:2.08};
 let milkWalk=0;
-const cafeMilk={x:-.55,z:-1.02},mocha={x:2.50,z:.21};
+const cafeMilk={x:-.55,z:-1.02},mocha={x:2.50,z:.21},espresso={x:2.78,z:1.95};
 let routineClock=0;
 const routes={
  garden:[{x:.75,z:.22},{x:1.55,z:1.72}],
  cafe:[{x:-.55,z:-1.02},{x:.65,z:-1.30}],
- terrace:[{x:2.50,z:.21},{x:2.97,z:1.08}]
+ terrace:[{x:2.50,z:.21},{x:2.97,z:1.08}],
+ lake:[{x:2.78,z:1.95},{x:1.68,z:2.38}]
 };
-function actor(a){return a==='milk'?milk:a==='cafe-talk'?cafeMilk:a==='mocha'?mocha:null;}
+function actor(a){return a==='milk'?milk:a==='cafe-talk'?cafeMilk:a==='mocha'?mocha:a==='espresso'?espresso:null;}
 function advanceRoutine(step){
  if(!supplies.visited&&area!=='terrace')return;
- const key=area==='garden'?'milk':area==='cafe'?'cafe-talk':area==='terrace'?'mocha':null;
+ const key=area==='garden'?'milk':area==='cafe'?'cafe-talk':area==='terrace'?'mocha':area==='lake'?'espresso':null;
  const route=routes[area],npc=actor(key);
  if(!route||!npc||pending===key||document.querySelector('dialog[open]'))return;
  routineClock+=step;
@@ -678,7 +732,7 @@ function refreshGuest(){
 }
 const PORTABLE='cloud-diary-portable-12', LEGACY_PORTABLES=['cloud-diary-portable-11','cloud-diary-portable-10','cloud-diary-portable-9','cloud-diary-portable-8'], FORMAT='el-diario-de-las-nubes';
 function saveSnapshot(){
- return {format:FORMAT,version:7,decor:{...decor},birds,flowers:planted,cafe:{cloth:cafe.cloth},service:{...service},floral:{...floral},chapter:{done:chapter.done},pantry:{bag:[...supplies.bag],
+ return {format:FORMAT,version:8,lakeSeen,decor:{...decor},birds,flowers:planted,cafe:{cloth:cafe.cloth},service:{...service},floral:{...floral},chapter:{done:chapter.done},pantry:{bag:[...supplies.bag],
   made:{tea:!!supplies.made.tea,tart:!!supplies.made.tart,jam:!!supplies.made.jam},
   gathered:supplies.gathered,evening:supplies.evening,portions:supplies.portions,visited:supplies.visited},
   postcard:{sky:composition.sky,kite:composition.kite,saved:composition.saved?{...composition.saved}:null}};
@@ -688,7 +742,7 @@ function validateSave(o){
  const integer=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
  const look=v=>exact(v,['sky','kite'])&&integer(v.sky,0,2)&&integer(v.kite,0,2);
  const v=o?.version,base=['format','version','flowers','pantry','postcard'];
- if(![1,2,3,4,5,6,7].includes(v)||!exact(o,v===7?[...base,'cafe','service','floral','chapter','birds','decor']:v===6?[...base,'cafe','service','floral','chapter','birds']:v===5?[...base,'cafe','service','floral','chapter']:v===4?[...base,'cafe','service','floral']:v===3?[...base,'cafe','service']:v===2?[...base,'cafe']:base)||o.format!==FORMAT||!integer(o.flowers,0,7))return null;
+ if(![1,2,3,4,5,6,7,8].includes(v)||!exact(o,v===8?[...base,'cafe','service','floral','chapter','birds','decor','lakeSeen']:v===7?[...base,'cafe','service','floral','chapter','birds','decor']:v===6?[...base,'cafe','service','floral','chapter','birds']:v===5?[...base,'cafe','service','floral','chapter']:v===4?[...base,'cafe','service','floral']:v===3?[...base,'cafe','service']:v===2?[...base,'cafe']:base)||o.format!==FORMAT||!integer(o.flowers,0,7))return null;
  if(v>=2&&(!exact(o.cafe,['cloth'])||!integer(o.cafe.cloth,0,2)))return null;
  const p=o.pantry,c=o.postcard;
  if(!exact(p,['bag','made','gathered','evening','portions','visited'])||!Array.isArray(p.bag)||p.bag.length!==3||!p.bag.every(n=>integer(n,0,12))
@@ -711,8 +765,9 @@ function validateSave(o){
  if(v>=5&&(!exact(o.chapter,['done'])||typeof o.chapter.done!=='boolean'
    ||(o.chapter.done&&(o.flowers!==7||!p.visited||!c.saved||o.floral.placed<0))))return null;
  if(v>=6&&(!integer(o.birds,0,7)||(o.birds&&!p.visited)))return null;
- if(v===7&&(!exact(o.decor,['owned','placed'])||!integer(o.decor.owned,0,7)||!integer(o.decor.placed,-1,2)||(o.decor.owned&&!p.visited)||(o.decor.placed>=0&&!(o.decor.owned&(1<<o.decor.placed)))||((o.decor.owned&4)&&o.birds!==7)))return null;
- return {format:FORMAT,version:7,decor:v===7?{owned:o.decor.owned,placed:o.decor.placed}:{owned:0,placed:-1},birds:v>=6?o.birds:0,flowers:o.flowers,cafe:{cloth:v>=2?o.cafe.cloth:0},
+ if(v>=7&&(!exact(o.decor,['owned','placed'])||!integer(o.decor.owned,0,7)||!integer(o.decor.placed,-1,2)||(o.decor.owned&&!p.visited)||(o.decor.placed>=0&&!(o.decor.owned&(1<<o.decor.placed)))||((o.decor.owned&4)&&o.birds!==7)))return null;
+ if(v===8&&(!integer(o.lakeSeen,0,7)||(o.lakeSeen&&!p.visited)))return null;
+ return {format:FORMAT,version:8,lakeSeen:v===8?o.lakeSeen:0,decor:v>=7?{owned:o.decor.owned,placed:o.decor.placed}:{owned:0,placed:-1},birds:v>=6?o.birds:0,flowers:o.flowers,cafe:{cloth:v>=2?o.cafe.cloth:0},
   chapter:{done:v>=5?o.chapter.done:false},
   floral:v>=4?{selected:o.floral.selected,placed:o.floral.placed,known:o.floral.known}:{selected:-1,placed:-1,known:0},
   service:v>=3?{tea:o.service.tea,shared:o.service.shared,last:o.service.last}:{tea:p.made.tea?1:0,shared:0,last:0},pantry:{bag:[...p.bag],made:{tea:p.made.tea,tart:p.made.tart,jam:p.made.jam},gathered:p.gathered,evening:p.evening,portions:p.portions,visited:p.visited},
@@ -725,7 +780,7 @@ function useSnapshot(clean){
  cafe=clean.cafe;
  service=clean.service;
  floral=clean.floral;
- chapter=clean.chapter;birds=clean.birds;decor=clean.decor;birdFlight=0;
+ chapter=clean.chapter;birds=clean.birds;decor=clean.decor;lakeSeen=clean.lakeSeen;lakeFocus=null;lakeShow=null;birdFlight=0;
  milk.x=supplies.visited?.75:1.95;milk.z=supplies.visited?.22:2.08;milkWalk=0;
 }
 function readCopy(key){try{return validateSave(JSON.parse(localStorage.getItem(key)));}catch{return null;}}
@@ -765,7 +820,7 @@ $('#apply-save').onclick=()=>{
  const clean=staged;
  try{localStorage.setItem(PORTABLE,JSON.stringify(clean));}
  catch{status('Este navegador no dejó guardar la copia. No se ha cambiado tu partida.');return;}
- useSnapshot(clean);updateInventory(false);clearImport();sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();refreshBirdNotes();syncDecorNotes();syncChapter();refreshExtra();
+ useSnapshot(clean);updateInventory(false);clearImport();sync();refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();refreshBirdNotes();syncDecorNotes();syncLakeNotes();syncChapter();refreshExtra();
  status('Partida restaurada.');
 };
 $('#book').addEventListener('close',()=>{clearImport();status('');});
@@ -810,6 +865,7 @@ const iconPaths={
  post:'<rect x="3" y="5" width="18" height="14" rx="2" fill="#f6e5c4"/><circle cx="8" cy="9" r="2" fill="#ebc073"/><path d="m17 16-5-6-6 6z" fill="#8bb4a8"/>',
  pick:'<path d="M3 11h18l-3 9H6z" fill="#dcb684"/><path d="M8 11V8a4 4 0 0 1 8 0v3M8 14l1 3m6-3-1 3"/>',
  restock:'<path d="M19 8a8 8 0 1 0 1 8M20 3v6h-6" fill="none"/>',
+ wave:'<circle cx="12" cy="7" r="2" fill="#89b6be"/><path d="M3 12q3-4 6 0t6 0 6 0M3 17q3-4 6 0t6 0 6 0" stroke="#548ba0" fill="none"/>',
  craft:'<path d="M4 19 18 5l3 3L7 22z" fill="#d4b58f"/><path d="M4 4l5 1 3 4-3 3-5-2z" fill="#9ab9a5"/><path d="m14 14 5 5" stroke-width="2"/>',
  bird:'<path d="M5 15c-1-6 7-10 12-6l4 2-4 3c-1 6-10 7-12 1z" fill="#d8b49b"/><path d="m5 15-3 3m9-4 4 2m-5 4-1 2m4-2v2"/><circle cx="16" cy="10" r="1" fill="#486257"/>',
  bag:'<path d="M7 6V5c0-4 10-4 10 0v1M5 8h14l2 13H3z" fill="#ceab7b"/><path d="M5 9c2 6 12 6 14 0M10 13h4v3h-4z" fill="#f1d7a4"/>',
@@ -823,10 +879,10 @@ function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="#486257" s
 function actionIcon(a,label){
  if(a.startsWith('pick'))return 'pick';if(a.startsWith('flower'))return 'flower';
  if(a==='daily-porch')return ['tea','flower','post'][porchToday];
- if(a==='bird')return 'bird';if(a==='decor')return 'craft';
- if(a==='milk'||a==='mocha'||a==='cafe-talk')return 'chat';if(a==='cafe')return 'door';
+ if(a==='bird')return 'bird';if(a==='decor')return 'craft';if(a.startsWith('lake-spot'))return 'wave';
+ if(a==='milk'||a==='mocha'||a==='cafe-talk'||a==='espresso')return 'chat';if(a==='cafe')return 'door';
  if(a==='garden'||label.startsWith('Volver')||label.startsWith('Salir'))return 'left';
- if(a==='orchard'||a==='lookout'||a==='terrace')return 'right';
+ if(a==='orchard'||a==='lookout'||a==='terrace'||a==='lake')return 'right';
  return {cook:'cook',cloth:'cloth',lamp:'lamp',sky:'sky',kite:'kite',post:'post',restock:'restock'}[a]||'chat';
 }
 const inventoryItems=[['flower','Flores',()=>flowers.filter((_,i)=>planted&(1<<i)).length],['lemon','Limón',()=>supplies.bag[0]],['mint','Menta',()=>supplies.bag[1]],['berry','Frutos rojos',()=>supplies.bag[2]],['tea','Té',()=>service.tea],['tart','Tarta',()=>supplies.portions]];
@@ -877,15 +933,19 @@ function cook(r){
 }
 function hotspot(action,x,y,z,label,glyph='✧'){
  const b=document.createElement('button');b.type='button';b.className='hotspot';
- b.setAttribute('aria-label',label);b.innerHTML='<span aria-hidden="true">'+icon(actionIcon(action,label))+'</span>';b.title=label;
- b.addEventListener('click',()=>{pending=action;if(action==='bird')prepareBirdAudio();const npc=actor(action),ax=npc?.x??x,az=npc?.z??z;target={x:action==='milk'?ax-1.10:action==='cafe-talk'?ax+1.25:action==='mocha'?ax-1.55:action==='daily-porch'?x+1.35:action==='bird'?x+(x>0?-.95:.95):action==='decor'?decorSite.x+.85:x,z:action==='decor'?decorSite.z-.45:az+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?.88:action==='daily-porch'?.48:action==='decor'?-.45:.30)};$('#hint').hidden=true;});
+ b.setAttribute('aria-label',label);if(action.startsWith('lake-spot')){b.classList.add('lake-spot');if(lakeFocus?.spot===Number(action.slice(9)))b.classList.add(lakeFocus.ready?'lake-ready':'lake-wait');}b.innerHTML='<span aria-hidden="true">'+icon(actionIcon(action,label))+'</span>';b.title=label;
+ b.addEventListener('click',()=>{pending=action;if(action==='bird')prepareBirdAudio();const npc=actor(action),ax=npc?.x??x,az=npc?.z??z;target={x:action==='milk'?ax-1.10:action==='cafe-talk'?ax+1.25:action==='mocha'?ax-1.55:action==='espresso'?ax-1.15:action==='daily-porch'?x+1.35:action==='bird'?x+(x>0?-.95:.95):action==='decor'?decorSite.x+.85:x,z:action.startsWith('lake-spot')?.98:action==='decor'?decorSite.z-.45:az+(action==='cloth'?.67:action==='cook'?.60:action==='cafe-talk'?.83:action==='mocha'?.88:action==='daily-porch'?.48:action==='decor'?-.45:.30)};$('#hint').hidden=true;});
  $('#spots').append(b);extra.push({b,x,y,z,action});
 }
 function refreshExtra(){
  for(const q of extra)q.b.remove();extra=[];
- const orchard=area==='orchard', scenic=area==='lookout',inside=area==='cafe',terrace=area==='terrace';
- buttons.forEach(b=>b.hidden=orchard||scenic||inside||terrace);$('#diary').hidden=orchard||scenic||inside||terrace;
- if(terrace){
+ const orchard=area==='orchard', scenic=area==='lookout',inside=area==='cafe',terrace=area==='terrace',lake=area==='lake';
+ buttons.forEach(b=>b.hidden=orchard||scenic||inside||terrace||lake);$('#diary').hidden=orchard||scenic||inside||terrace||lake;
+ if(lake){
+  hotspot('orchard',-3.55,.55,1.96,'Volver al huerto','‹');
+  lakeSpots.forEach((p,i)=>hotspot('lake-spot'+i,p.x,1.00,p.z,lakeLabel(i)));
+  hotspot('espresso',espresso.x,.84,espresso.z,'Hablar con Espresso');
+ }else if(terrace){
   hotspot('orchard',-3.36,.59,1.71,'Volver al huerto','‹');
   bouquetChoices.forEach((f,i)=>{
    if(planted&(1<<i))hotspot('flower'+i,f.x,.77,f.z,'Probar '+f.name+' en el ramo','✦');
@@ -908,6 +968,7 @@ function refreshExtra(){
   });
   if(supplies.gathered)hotspot('restock',3.15,.69,1.48,'Preparar la siguiente cosecha','↻');
   hotspot('terrace',3.48,.70,-1.55,'Ir a la terraza de las flores','›');
+  if(supplies.visited)hotspot('lake',.36,.64,2.32,'Bajar a la laguna','›');
  }else{
   const daily=porchScenes[porchToday];hotspot('daily-porch',-2.40,.89,-.82,daily.label,daily.glyph);
   hotspot('orchard',3.65,.75,1.64,'Ir al huerto','›');
@@ -923,6 +984,9 @@ function refreshExtra(){
 }
 function placeExtra(){extra.forEach(q=>{const npc=actor(q.action),u=project(npc?.x??q.x,q.y,npc?.z??q.z);q.b.style.left=u[0]+'%';q.b.style.top=u[1]+'%';});}
 function arrive(a){
+ if(a.startsWith('lake-spot')){lakeAction(Number(a.slice(9)));return;}
+ if(a==='espresso'){if(area==='lake')say(lakeSeen===7?'Espresso: ya conoces a todos los amigos del agua. Vuelven cada día.':'Espresso: las ondas del agua nos cuentan quién se acerca. Toca una orilla, espera y mira.');return;}
+ if(a==='lake'&&!supplies.visited)return;
  if(a==='bird'){watchBird();return;}
  if(a==='decor'){openDecor();return;}
  if(a==='daily-porch'){if(area==='garden')say(porchScenes[porchToday].say);return;}
@@ -957,9 +1021,9 @@ function arrive(a){
   supplies.gathered|=1<<i;supplies.bag[i]=Math.min(12,supplies.bag[i]+2);saveSupplies();refreshExtra();gameChime('collect');say('A la cesta: '+ingredients[i].plural+'.');return;
  }
  if(a==='restock'){if(area!=='orchard')return;supplies.gathered=0;saveSupplies();refreshExtra();say('He preparado otra cesta para cuando te apetezca recoger.');return;}
- const from=area;area=a;startMusic();birdFlight=0;player=a==='orchard'&&from==='terrace'?{x:2.02,z:-.22}:a==='cafe'?{x:.78,z:1.12}:a==='garden'&&from==='cafe'?{x:-.64,z:.18}:{x:a==='garden'?(from==='lookout'?-2.05:2.05):-2.04,z:1.90};target={...player};phase=0;
- $('#area-title').innerHTML=a==='orchard'?'El huerto<br><i>de la colina</i>':a==='lookout'?'El mirador<br><i>de las nubes</i>':a==='cafe'?'La casita<br><i>del café</i>':a==='terrace'?'La terraza<br><i>de las flores</i>':'El diario<br><i>de las nubes</i>';
- refreshExtra();say(a==='orchard'?'Si recogemos un poco, podremos preparar algo en la casita.':a==='lookout'?'Elige la luz y la cometa. El caballete guarda la postal.':a==='cafe'?'El hornillo está a la derecha; la mesa tiene manteles en el cajón.':a==='terrace'?'Mocha guarda un jarrón para las flores de tu jardín.':'La casita ya está cerca.');
+ const from=area;area=a;lakeFocus=null;lakeShow=null;startMusic();birdFlight=0;player=a==='lake'?{x:-2.70,z:1.86}:a==='orchard'&&from==='lake'?{x:.45,z:1.65}:a==='orchard'&&from==='terrace'?{x:2.02,z:-.22}:a==='cafe'?{x:.78,z:1.12}:a==='garden'&&from==='cafe'?{x:-.64,z:.18}:{x:a==='garden'?(from==='lookout'?-2.05:2.05):-2.04,z:1.90};target={...player};phase=0;
+ $('#area-title').innerHTML=a==='lake'?'La laguna<br><i>de las nubes</i>':a==='orchard'?'El huerto<br><i>de la colina</i>':a==='lookout'?'El mirador<br><i>de las nubes</i>':a==='cafe'?'La casita<br><i>del café</i>':a==='terrace'?'La terraza<br><i>de las flores</i>':'El diario<br><i>de las nubes</i>';
+ refreshExtra();say(a==='lake'?'En la laguna, las ondas traen pequeñas sorpresas. Acércate al agua.':a==='orchard'?'Si recogemos un poco, podremos preparar algo en la casita.':a==='lookout'?'Elige la luz y la cometa. El caballete guarda la postal.':a==='cafe'?'El hornillo está a la derecha; la mesa tiene manteles en el cajón.':a==='terrace'?'Mocha guarda un jarrón para las flores de tu jardín.':'La casita ya está cerca.');
 }
 function enter(i){if(!(planted&(1<<i))){water=1;waterAt=i;gameChime('bloom');}const was=planted&(1<<i);planted|=1<<i;savePortable();sync();if(was)say('La flor de '+flowers[i].name.toLowerCase()+' sigue contenta.');else if(planted===7){say('¡Florecieron las tres! Mira la última página del diario.');}else say(['La rosa ya está despierta.','La flor de miel se ha estirado al sol.','La lavanda ya huele a primavera.'][i]);}
 function go(i){const f=flowers[i];pending=i;target={x:f.x,z:f.z+.40};$('#hint').hidden=true;}
@@ -969,6 +1033,7 @@ function resize(){const w=canvas.clientWidth,h=canvas.clientHeight,d=Math.min(2,
 function walk(x,z){
  if(!setView||$('#book').open||$('#kitchen').open||guestBusy()||$('#order').open||floristOpen()||$('#decor').open)return;
  pending=-1;
+ if(area==='lake')z=Math.max(.65,z);
  if(area==='cafe'){x=Math.max(-3.62,Math.min(3.62,x));z=Math.min(2.36,z);}
  z=Math.max(-1.24,z);
  const clamp=Math.max(1,Math.hypot(x/4.16,z/2.69));
@@ -985,7 +1050,7 @@ canvas.onpointerup=e=>{
 window.addEventListener('keydown',e=>{
  const keys={ArrowUp:[0,-.64],ArrowDown:[0,.64],ArrowLeft:[-.64,0],ArrowRight:[.64,0],w:[0,-.64],s:[0,.64],a:[-.64,0],d:[.64,0]};
  const v=keys[e.key];
- if(!v||$('#book').open||$('#kitchen').open||guestBusy()||$('#order').open||floristOpen()||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(!v||$('#book').open||$('#kitchen').open||guestBusy()||$('#order').open||floristOpen()||$('#decor').open||e.altKey||e.ctrlKey||e.metaKey)return;
  e.preventDefault();
  walk(target.x+v[0],target.z+v[1]);
 });
@@ -1020,6 +1085,7 @@ function flowerPatch(x,z,col='e9b9b4'){
 }
 function scene(t){
  gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+ if(area==='lake'){lakeScene(t);hero(t);return;}
  if(area==='orchard'){orchardScene(t);drawBird(t);hero(t);return;}
  if(area==='lookout'){lookoutScene(t);hero(t);return;}
  if(area==='cafe'){cafeScene(t);hero(t);return;}
@@ -1197,8 +1263,87 @@ function orchardScene(t){
   }
  });
  bridge(-3.5,1.63,-1);bridge(3.55,-1.57,1);
+ if(supplies.visited){for(let i=0;i<5;i++)B(.35,.14,2.18+i*.13,.30,.031,.058,i%2?'d2b18e':'e4c9a2');signpost(.80,2.38);}
  B(3.13,.29,1.53,.045,.17,.043,'a98364');B(3.13,.45,1.56,.23,.13,.065,'ceae86');
  for(let i=0;i<3;i++){const x=-3.55+i*3.48;for(let j=0;j<3;j++)E(x+j*.49,2.19+.08*Math.sin(j+i+t),-3.4,.46,.195,.31,'faf9ed');}
+}
+function drawEspresso(t){
+ const {x,z}=espresso,b=(espresso.moving?Math.abs(Math.sin(t*9))*.04:0)+.009*Math.sin(t*4.2),blink=t%6.4>6.20?.18:1;
+ const M=(dx,y,dz,w,h,l,col,roll=0)=>draw(x+dx,y+b,z+dz,w,h,l,col,0,.04,roll,.75);
+ shadePatch(x,z,.40,.24);
+ M(0,.34,-.05,.21,.22,.19,'ead1a0');
+ for(const k of [-1,1]){
+  M(k*.10,.17,.07,.10,.067,.103,'f2d8aa');
+  M(k*.41,.69,-.02,.158,.236,.14,'b68c60',k*.26);
+  M(k*.43,.55,-.017,.124,.15,.12,'b68c60',k*.38);
+  M(k*.16,.36,.10,.078,.103,.09,'ead1a0');
+ }
+ M(0,.73,.063,.423,.307,.30,'f3d9a9');
+ // Espresso's curled forelock and darker rounded ears, not a recolour of Cinnamoroll.
+ for(let j=0;j<13;j++){let a=j*.43,r=.11*(1-j/20);M(.01+r*Math.cos(a),1.026+r*Math.sin(a),.15,.056,.055,.049,'b68b61');}
+ for(const k of [-1,1]){
+  M(k*.147,.79,.345,.027,.051*blink,.014,'624a39',k*.06);
+  M(k*.238,.690,.328,.061,.028,.013,'e5ad98');
+ }
+ M(0,.697,.373,.026,.020,.014,'684a35');
+ for(const k of [-1,1])for(let i=0;i<5;i++){const u=i/4;M(k*u*.048,.675-.015*Math.sin(u*Math.PI),.371,.008,.008,.006,'745340');}
+ // Small blue satchel to mark this lagoon explorer.
+ B(x+.14,.34+b,z+.10,.065,.083,.036,'88a9ae');B(x+.14,.39+b,z+.14,.070,.027,.013,'bdd6c7');
+}
+function ripple(x,z,r,col){
+ for(let j=0;j<16;j++){const a=j*Math.PI/8;E(x+r*Math.cos(a),.190,z+r*.61*Math.sin(a),.038,.008,.025,col);}
+}
+function drawLakeFind(spot,kind,t){
+ const p=lakeSpots[spot],x=p.x+.12*Math.sin(t*2.0),z=p.z-.36;
+ // A larger silhouette than the first render, so the little animal is readable on mobile.
+ const k=1.55;
+ const M=(dx,y,dz,w,h,l,c,shape=0,roll=0)=>draw(x+dx*k,y,z+dz*k,w*k,h*k,l*k,c,shape,0,roll,.77);
+ if(kind===0){
+  const y=.24+.13*Math.max(0,Math.sin(t*2.2));M(0,y,0,.18,.09,.09,'e8a260');M(.12,y+.02,0,.075,.078,.078,'f5bd7b');
+  M(-.19,y,0,.09,.082,.035,'e69b5d',true,.70);M(-.19,y,0,.09,.082,.035,'efba78',true,-.70);M(.15,y+.02,.073,.015,.018,.010,'5c5147');
+  M(.03,y+.045,.075,.05,.018,.009,'f8d9a4');
+ }else if(kind===1){
+  E(p.x,.20,z,.43,.016,.30,'6e9a7c');M(0,.30,0,.14,.075,.11,'8cb87b');M(0,.41,.01,.12,.087,.09,'9bc78f');
+  for(const q of [-1,1]){M(q*.067,.50,.032,.049,.055,.045,'b1d8a1');M(q*.067,.508,.074,.015,.022,.012,'485c4d');M(q*.103,.272,.08,.054,.029,.063,'7eaa75');}
+  M(0,.375,.095,.045,.015,.008,'52765b');
+ }else{
+  const y=.51+.10*Math.sin(t*5);M(0,y,0,.035,.027,.128,'4a91ad');M(0,y+.01,.104,.041,.039,.043,'5d9bb0');
+  for(const q of [-1,1])for(const j of [-1,1])M(q*.10,y+.045*Math.abs(Math.sin(t*18)),j*.045,.122,.011,.038,'f3eac3',0,q*j*.28);
+ }
+}
+function lakeScene(t){
+ E(0,-.41,0,4.72,.43,3.39,'b79474');E(0,-.19,0,4.65,.35,3.26,'a5c28e');
+ E(0,.125,-.88,3.76,.033,1.90,'c0cbaa');E(0,.150,-.90,3.60,.032,1.77,'80aeb7');E(0,.174,-.94,3.41,.012,1.64,'92c1c6');
+ // Layered shores, little water reflections, reeds and rounded stones.
+ for(let j=0;j<24;j++){const a=j*Math.PI/12;let x=3.67*Math.cos(a),z=-.90+1.82*Math.sin(a);if(z>.62)continue;stone(x,z,.82+(.17*Math.sin(j*2)),'ccc4a6');}
+ for(let i=0;i<14;i++){let x=-2.94+(i%7)*.95,z=-2.02+.78*Math.floor(i/7);E(x+.04*Math.sin(t+i),.181,z,.19+.08*Math.sin(t*.7+i),.006,.020,'b1d0cd');}
+ for(const [x,z,k] of [[-3.60,-1.85,.89],[3.46,-2.0,.95],[-3.80,.23,.56]])tree(x,z,k);
+ for(const [x,z] of [[-2.86,-.18],[-1.40,-1.60],[.72,-1.65],[2.77,-.92],[1.37,-.52]]){
+  E(x,.183,z,.24,.018,.16,'80a980');E(x+.12,.185,z+.11,.15,.013,.09,'8cb487');
+  if(Math.sin(x*3)>.2)bloom(x,.23,z,'e6abb8',.82,t);
+ }
+ for(const [x,z] of [[-3.2,.43],[3.22,.42],[-2.38,-2.25],[.10,-2.42]]){
+  for(let i=0;i<5;i++){const dx=(i-2)*.092,hh=.34+.10*Math.cos(i*2);draw(x+dx,.20+hh*.5,z,.023,hh*.55,.022,'789e72',0,0,.16*Math.sin(t+i));E(x+dx,.20+hh,z,.033,.085,.035,'a68157');}
+ }
+ // An actual boardwalk across the near bank, three separate observation platforms.
+ for(let i=0;i<25;i++){const x=-3.56+i*.296;B(x,.185,1.08,.142,.046,.32,i%3===0?'caa583':'dbc39d');}
+ for(const [i,p] of lakeSpots.entries()){
+  for(let j=0;j<5;j++)B(p.x,.194,.75-j*.18,.39,.041,.085,j%2?'cda986':'e0c29c');
+  for(const k of [-1,1]){B(p.x+k*.41,.30,.18,.028,.15,.04,'a88462');B(p.x+k*.41,.30,.83,.028,.15,.04,'a88462');B(p.x+k*.41,.41,.51,.03,.028,.32,'bc9a75');}
+  if(lakeFocus?.spot===i){
+   const r=lakeFocus.ready?.29+.16*Math.sin(t*3.4):.13+.10*Math.sin(t*2);
+   ripple(p.x,p.z-.38,r,lakeFocus.ready?'e2f0dc':'b2d2d1');ripple(p.x,p.z-.38,r+.13,'bdd9d5');
+  }else if(lakeShow?.spot===i){ripple(p.x,p.z-.38,.30+.1*Math.sin(t*3),'d8e8d6');drawLakeFind(i,lakeShow.kind,t);}
+  else if(Math.sin(t*1.25+i*2.1)>.4)ripple(p.x,p.z-.38,.19,'a7ced0');
+ }
+ for(let i=0;i<8;i++)stone(-2.4+i*.65,2.21,.87,'ddc4a1');
+ flowerPatch(-2.9,2.05,'e7b7bd');flowerPatch(.1,2.57,'f0dca6');flowerPatch(3.21,1.20,'cdb2dd');
+ for(const [x,z] of [[-2.63,1.72],[3.25,1.65],[-1.50,2.5],[.65,2.32]])grassTuft(x,z,1.12);
+ // Covered bench to the right with curved parasol.
+ for(const k of [-1,1])B(3.15+k*.38,.25,.65,.041,.14,.045,'93785b');
+ B(3.15,.38,.65,.48,.048,.18,'d9b890');B(3.15,.58,.46,.48,.12,.027,'cba17a');
+ B(3.52,.83,.39,.032,.49,.035,'a38368');E(3.52,1.30,.39,.43,.12,.34,'e6c3b1');E(3.52,1.38,.39,.20,.045,.20,'e9d6b5');
+ bridge(-3.56,1.94,-1);drawEspresso(t);
 }
 function bloom(x,y,z,col,k=1,t=0){
  for(let j=0;j<5;j++){const a=j*Math.PI*.4+.09*Math.sin(t);
@@ -1499,10 +1644,10 @@ function frame(ms){const step=Math.min(.085,(ms-previous)/1000);previous=ms;
   if(d<.035){milkWalk=0;milk.x=.75;milk.z=.22;}else{const k=Math.min(d,step*1.20)/d;milk.x+=dx*k;milk.z+=dz*k;}
   placeExtra();
  }
- if(!milkWalk)advanceRoutine(step);birdFlight=Math.max(0,birdFlight-step);
+ if(!milkWalk)advanceRoutine(step);updateLake(step);birdFlight=Math.max(0,birdFlight-step);
  let dx=target.x-player.x,dz=target.z-player.z,d=Math.hypot(dx,dz);if(d>.045){const s=Math.min(d,step*2.9)/d;player.x+=dx*s;player.z+=dz*s;phase+=step*12;}else{phase*=.82;if(pending!==-1){const action=pending;pending=-1;if(action===3){syncChapter();if(!$('#book').open)$('#book').showModal();}else if(typeof action==='number')enter(action);else arrive(action);}}water=Math.max(0,water-step*1.65);scene(ms/1000);requestAnimationFrame(frame);}
 if(!setView){$('#hint').textContent='WebGL no disponible';say('Este navegador no puede dibujar el jardín 3D. Prueba Safari, Chrome o Edge con WebGL.');buttons.forEach(b=>b.hidden=true);}
-sync();updateInventory(false);refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();refreshBirdNotes();syncDecorNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
+sync();updateInventory(false);refreshGuest();framePostcard();showServiceNotes();refreshFlowerNotes();refreshBirdNotes();syncDecorNotes();syncLakeNotes();syncChapter();resize();if(stage)refreshExtra();window.addEventListener('resize',resize);if(setView)requestAnimationFrame(frame);
 uiSound();
 $('#sound-toggle').addEventListener('click',()=>setSoundEnabled(!soundOn));
 document.addEventListener('click',e=>{if(!e.target.closest('#sound-toggle'))prepareBirdAudio();},true);
