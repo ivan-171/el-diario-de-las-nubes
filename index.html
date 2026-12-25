@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#dfede0"><title>El diario de las nubes</title><style>*{box-sizing:border-box} :root{color-scheme:light;--ink:#314b50;font-family:Georgia,serif} [hidden]{display:none!important}
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#f7eefa"><title>El diario de las nubes</title><style>*{box-sizing:border-box} :root{color-scheme:light;--ink:#314b50;font-family:Georgia,serif} [hidden]{display:none!important}
 body{margin:0;background:#e4ecdc;color:var(--ink);min-height:100svh}
 .stage{height:100svh;min-height:370px;position:relative;overflow:hidden;isolation:isolate;background:radial-gradient(ellipse at 23% 12%,#f8efd6 1%,#d3e9e1 36%,transparent 60%),linear-gradient(#a7ccda,#edf1d8 74%,#f4eecc);touch-action:none}
 canvas{width:100%;height:100%;display:block}
@@ -208,7 +208,72 @@ h1{top:max(22px,calc(env(safe-area-inset-top) + 12px));left:clamp(24px,6vw,80px)
 .wardrobe-actions button{font-family:inherit;color:#486d5b;background:#edf1dd;border:0;border-radius:12px;min-height:44px;padding:8px 14px;}
 .wardrobe-actions button:disabled{opacity:.45;}
 .stage:has(#wardrobe-panel:not([hidden])) .caption{visibility:hidden;}
-</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v22"></head>
+
+/* V23 · Cartas en el cielo. The world keeps its original colors and all save data.
+   The little cloud journal has a distinct lavender, cream and butter-yellow interface,
+   with floating signs linked to actual objects instead of identical outlined cards. */
+:root{--ink:#55445f;--cloud-ink:#55445f;--cloud-paper:#fffdf3;--cloud-lilac:#dacde8;--cloud-soft:#f7eefa;--cloud-gold:#e4c472}
+body{color:var(--cloud-ink);background:#f6f1e5}
+h1{font-family:Georgia,'Times New Roman',serif;color:#55445f;font-weight:400;letter-spacing:-.04em;line-height:.97;left:clamp(17px,5.4vw,74px);text-shadow:0 1px 0 #fff7e7b0}
+h1 i{color:#786185;font-weight:400;font-style:italic}
+h1::before{content:"";display:block;width:30px;height:13px;margin-bottom:5px;background:#fff9ed;box-shadow:7px -4px 0 -2px #fff9ed,-6px -2px 0 -2px #fff9ed;border-radius:50% 50% 44% 44%}
+.stage[data-area=lookout][data-light=stars] h1{color:#fff9ed}.stage[data-area=lookout][data-light=stars] h1 i{color:#eaddf1}
+#inventory{font-family:"Trebuchet MS",Arial,sans-serif;color:#55445f;gap:4px}
+#bag-toggle{width:44px;height:44px;background:#fff9ee;color:#55445f;border:0;box-shadow:0 2px 3px #78618529;border-radius:50%;padding:3px}
+#bag-toggle[aria-expanded=true]{background:#e8d9ed}
+.bag-word{font-size:8px;color:#55445f;font-weight:700}
+#inventory-counters{padding:3px 5px;gap:1px;background:#fffaf0db;border:0;border-radius:24px;box-shadow:0 2px 5px #78618525}
+.inv-item{width:40px;height:41px}
+.inv-item b{font:700 14px/15px "Trebuchet MS",Arial,sans-serif;color:#55445f}
+.inv-item svg{width:24px;height:24px}
+.inv-item small{background:#fff9ee;color:#55445f;border-radius:8px}
+#bag-detail{background:#fffdf3;color:#55445f;border:0;border-radius:12px;box-shadow:0 4px 10px #55445f25;font-size:12px;padding:10px 8px}
+#sound-toggle{background:#fff9ee;color:#55445f;border:0;border-radius:50%;box-shadow:0 2px 3px #78618529}
+#sound-toggle svg{width:24px;height:24px}
+#sound-toggle svg path{stroke:#685575}
+#sound-toggle svg path:first-child{fill:#d9c5e4}
+#sound-toggle .mute-line{stroke:#85683d}
+.hotspot span,#diary span{position:relative;width:26px;height:23px;display:grid;place-items:center;background:#fffdf3f0;border:0;border-radius:45% 45% 40% 40%;box-shadow:0 2px 3px #53446140;transform:translateY(-11px);color:#55445f}
+.hotspot span::after{content:"";position:absolute;left:calc(50% - 3px);bottom:-4px;width:7px;height:7px;background:inherit;border-radius:0 0 3px 0;transform:rotate(45deg);z-index:-1}
+.hotspot svg{width:18px;height:18px;stroke:#685575}
+.hotspot.done span{background:#e9e4f1c5;opacity:.9;box-shadow:0 1px 2px #78618525}
+.hotspot[data-action=orchard] span,.hotspot[data-action=garden] span,.hotspot[data-action=lookout] span,.hotspot[data-action=terrace] span,.hotspot[data-action=lake] span,.hotspot[data-action=atelier] span{background:#ead8f0;color:#55445f;border:0;border-radius:7px;box-shadow:0 2px 0 #9881ab85}
+.hotspot[data-action=picnic-chat] span,.hotspot[data-action=milk] span,.hotspot[data-action=mocha] span,.hotspot[data-action=espresso] span,.hotspot[data-action=cafe-talk] span{background:#fff4d9;border:0}
+#diary.ready span{background:#f6e2ae;box-shadow:0 0 0 3px #f6e2ae75,0 2px 2px #78618522}
+.lake-ready span{background:#eeddf3;box-shadow:0 0 0 3px #eeddf375,0 2px 2px #78618522}
+#say{font:600 clamp(16px,3.8vw,20px)/1.35 "Trebuchet MS",Arial,sans-serif;max-width:34ch;color:#55445f;margin:0 auto 6px;text-shadow:0 1px 0 #fff9ee}
+.caption small{font:italic 13px/1.4 Georgia,serif;color:#786185}
+.caption::before{content:"✧";font-size:16px;line-height:1;display:block;color:#967ca7;margin:0 0 5px}
+.stage[data-area=lookout][data-light=stars] #say,.stage[data-area=lookout][data-light=stars] .caption small{color:#fff9ed;text-shadow:0 1px 5px #55445f}
+.stage[data-area=lookout][data-light=stars] .caption::before{color:#fff0ba}
+dialog{background:#fffaf0;color:#55445f;border:0;border-radius:7px 19px 19px 7px;box-shadow:-5px 3px 0 #d4bce0,0 15px 45px #55445f43;padding:25px 26px 24px 32px}
+dialog::backdrop{background:#55445f55}
+dialog h2{color:#55445f;font:italic 32px/1.13 Georgia,serif;letter-spacing:-.035em}
+dialog h3,dialog .date{color:#786185}
+dialog p{font:16px/1.55 Georgia,serif;color:#55445f}
+dialog button,dialog .close{color:#685575}
+dialog summary{color:#55445f;font-family:"Trebuchet MS",Arial,sans-serif;font-size:14px}
+dialog :is(#letter,#memories,#postcard,#save-tools,#cafe-notes,#flower-notes,#bird-notes,#tardes-notes,#lake-notes,#wardrobe-notes,#decor-notes),dialog li,dialog details{border-color:#e2d7e7}
+dialog :is(.paper-link,#offer,#store-decor,#dismiss-picnic){color:#685575;font-family:"Trebuchet MS",Arial,sans-serif}
+#book>form>button{background:#f8edf6;color:#685575}
+#kitchen li button,#decor-list button,#invite-list button,#picnic-list button{color:#55445f;font:700 17px/1.3 "Trebuchet MS",Arial,sans-serif}
+#kitchen li small,#decor-list small,#invite-list small,#picnic-list small{color:#786185;font-family:"Trebuchet MS",Arial,sans-serif}
+#wardrobe-panel{background:#fffaf0;color:#55445f;border:0;border-radius:20px 20px 12px 12px;box-shadow:0 6px 20px #55445f32;font-family:"Trebuchet MS",Arial,sans-serif}
+#close-wardrobe{background:#f3e6f5;color:#55445f}
+.swatch{color:#786185;border:0;border-bottom:2px solid transparent;font-family:"Trebuchet MS",Arial,sans-serif}
+.swatch[aria-pressed=true]{border-color:#947aad;color:#55445f}
+.wardrobe-actions button{background:#e6d7ee;color:#55445f;border:0;border-radius:20px;font-weight:700}
+@media(orientation:portrait){h1{top:max(18px,calc(env(safe-area-inset-top) + 12px),4.3svh);font-size:clamp(28px,7.1vw,42px)}
+ #inventory{top:max(122px,calc(env(safe-area-inset-top) + 104px),14.4svh)}
+ #sound-toggle{top:max(25px,5.0svh,calc(env(safe-area-inset-top) + 12px));right:5vw}
+ .caption{bottom:max(20px,5.9svh,calc(env(safe-area-inset-bottom) + 12px))}
+}
+@media(orientation:portrait) and (max-height:639px){#inventory{top:max(103px,calc(env(safe-area-inset-top) + 87px))}}
+@media(max-width:360px){.inv-item{width:36px}.inv-item b{font-size:13px}#inventory-counters{padding:3px 3px}#inventory{gap:3px}dialog{padding:22px 20px 20px 24px}dialog h2{font-size:27px}}
+@media(orientation:landscape) and (max-height:480px){h1::before{display:none}h1{font-size:27px;top:13px;left:18px}#inventory{top:8px}#sound-toggle{top:58px;right:10px}.caption{bottom:5px}.caption::before{display:none}#say{font-size:15px;max-width:50ch;display:inline;margin:0 8px 0 0}.caption small:not([hidden]){font-size:11px;display:inline}dialog{max-height:88svh}}
+@media(prefers-reduced-motion:reduce){.hotspot span,.lake-ready span{animation:none!important}}
+
+</style><meta name="robots" content="noindex,nofollow"><meta name="release" content="v23"></head>
 <body><main class="stage" aria-label="Jardín de Cinnamoroll">
 <canvas id="world"></canvas><h1 id="area-title">El diario<br><i>de las nubes</i></h1>
 <button id="sound-toggle" type="button" aria-label="Silenciar sonido" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10h4l5-4v12l-5-4H4z" fill="#638879" stroke="#3d6255" stroke-width="1.5" stroke-linejoin="round"/><path class="waves" d="M16 9q3 3 0 6m3-9q5 6 0 12" fill="none" stroke="#3d6255" stroke-width="1.6" stroke-linecap="round"/><path class="mute-line" d="m4 4 16 16" fill="none" stroke="#8b5e50" stroke-width="2.2" stroke-linecap="round"/></svg></button><div id="spots"></div><button id="diary" class="hotspot" type="button" aria-label="Abrir el diario en la mesa"><span aria-hidden="true"></span></button>
@@ -1115,7 +1180,7 @@ const iconPaths={
  tea:'<path d="M4 8h13l-2 10H6zM17 10h3c3 0 2 5-3 5M3 20h16" fill="#f1d4a5"/><path d="M8 5V2m5 3V2" stroke="#799a9a"/>',
  tart:'<path d="m3 16 17-11-3 14H3z" fill="#e5bb79"/><path d="m3 16 17-11-1 4L4 18z" fill="#e6a3a6"/><circle cx="13" cy="10" r="1.5" fill="#b96b88"/>'
 };
-function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="#486257" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconPaths[k]+'</svg>';}
+function icon(k){return '<svg viewBox="0 0 24 24" fill="none" stroke="#685575" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+iconPaths[k]+'</svg>';}
 function actionIcon(a,label){
  if(a.startsWith('pick'))return 'pick';if(a.startsWith('flower'))return 'flower';
  if(a==='daily-porch')return ['tea','flower','post'][porchToday];
